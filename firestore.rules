@@ -1,0 +1,415 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: Google UID (for Google-linked TEACHER/SUPER_ADMIN) or auto-generated ID (for custom DB login)
+// Fields:
+//   - uid: string (optional, <= 128 chars)
+//   - displayName: string (required, 1..100 chars)
+//   - password: string (optional, 1..100 chars)
+//   - email: string (optional, <= 150 chars)
+//   - photoURL: string | null (optional, <= 500 chars)
+//   - role: string (required, 'STUDENT' | 'TEACHER' | 'SUPER_ADMIN')
+//   - banned: bool (optional)
+//   - related_key: string (optional, <= 100 chars)
+//   - created_at: timestamp (optional, immutable on update)
+//   - monedas: number (optional, >= 0)
+//   - inventory: list (optional, <= 200 items)
+//   - equipped_pieces: map (optional, <= 20 keys)
+//   - avatarConfig: map (optional, <= 30 keys)
+//   - rpg_stats: map (optional, <= 20 keys)
+//
+// Collection: access_keys
+// Document ID: Uppercase access key code
+// Fields:
+//   - code: string (required, 1..50 chars)
+//   - type: string (required, 'TEACHER' | 'SUPER_ADMIN')
+//   - assigned_name: string (optional, <= 100 chars)
+//   - status: string (required, 'AVAILABLE' | 'USED')
+//   - generated_by: string (optional, <= 128 chars)
+//   - used_by_uid: string (optional, <= 128 chars)
+//   - created_at: timestamp (optional, immutable on update)
+//   - updated_at: timestamp (optional)
+//   - used_at: timestamp (optional)
+//
+// Collection: quizzes
+// Document ID: Auto-generated ID
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - course: string (required, 1..100 chars)
+//   - level: string (required, 1..100 chars)
+//   - teacher_id: string (required, 1..128 chars)
+//   - teacher_name: string (optional, <= 100 chars)
+//   - questions: list (required, 1..200 items)
+//   - created_at: timestamp (optional)
+//   - updated_at: timestamp (optional)
+//   - active: bool (optional)
+//
+// Collection: sessions
+// Document ID: 6-digit PIN string or auto-generated ID (SOLO mode)
+// Fields:
+//   - id: string (optional, <= 128 chars)
+//   - quiz_id: string (required, 1..128 chars, immutable)
+//   - quiz_title: string (optional, <= 200 chars)
+//   - quiz_data: list (optional, <= 200 items)
+//   - host_id: string (optional, <= 128 chars, immutable)
+//   - host_name: string (optional, <= 100 chars)
+//   - status: string (required, 'WAITING' | 'LOBBY' | 'RACING' | 'FINISHED')
+//   - mode: string (optional, <= 50 chars)
+//   - players: map (optional, <= 200 entries)
+//   - player_uids: list (optional, <= 200 items)
+//   - group_id: string | null (optional, <= 128 chars)
+//   - group_students: list (optional, <= 200 items)
+//   - created_at: timestamp (optional)
+//   [Plus mode-specific state fields: rhythm_*, dictado_*, teams, cheers, theme, etc.]
+//
+// Collection: error_logs
+// Document ID: Auto-generated ID
+// Fields:
+//   - message: string (required, <= 1000 chars)
+//   - source: string (optional, <= 500 chars)
+//   - lineno: number (optional)
+//   - colno: number (optional)
+//   - userAgent: string (optional, <= 500 chars)
+//   - url: string (optional, <= 1000 chars)
+//   - timestamp: timestamp (optional)
+//
+// Collection: courses & levels
+// Document ID: Auto-generated ID
+// Fields:
+//   - name: string (required, 1..100 chars)
+//
+// Collection: groups
+// Document ID: Auto-generated ID
+// Fields:
+//   - name: string (required, 1..100 chars)
+//   - students: list (required, <= 200 items)
+//   - teacher_id: string (required, 1..128 chars, immutable)
+//   - created_at: timestamp (optional, immutable)
+//
+// Collection: feedback
+// Document ID: Auto-generated ID
+// Fields:
+//   - sessionId: string | null (optional, <= 128 chars)
+//   - sessionPin: string | null (optional, <= 20 chars)
+//   - quizId: string | null (optional, <= 128 chars)
+//   - quizTitle: string (optional, <= 200 chars)
+//   - mode: string (optional, <= 50 chars)
+//   - studentId: string | null (optional, <= 128 chars)
+//   - studentNickname: string (optional, <= 100 chars)
+//   - studentAvatar: string | map | null (optional)
+//   - category: string (required, 1..50 chars)
+//   - categoryLabel: string (optional, <= 100 chars)
+//   - rating: number (required, 1..5)
+//   - comment: string (required, <= 1000 chars)
+//   - createdAt: timestamp (optional)
+//   - createdAtLocal: string (optional, <= 50 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userDocExists() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isSuperAdmin() {
+      return userDocExists() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableString(field, maxLen) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] == null ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalList(field, maxSize) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is list &&
+         request.resource.data[field].size() <= maxSize);
+    }
+
+    function isValidOptionalMap(field, maxSize) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is map &&
+         request.resource.data[field].size() <= maxSize);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['displayName', 'role']) &&
+        validStringLength('displayName', 1, 100) &&
+        data.role in ['STUDENT', 'TEACHER', 'SUPER_ADMIN'] &&
+        isValidOptionalString('uid', 1, 128) &&
+        isValidOptionalString('password', 1, 100) &&
+        isValidOptionalString('email', 3, 150) &&
+        isValidOptionalNullableString('photoURL', 500) &&
+        isValidOptionalString('related_key', 1, 100) &&
+        (!('banned' in data) || data.banned is bool) &&
+        (!('monedas' in data) || (data.monedas is number && data.monedas >= 0)) &&
+        isValidOptionalList('inventory', 200) &&
+        isValidOptionalMap('equipped_pieces', 20) &&
+        isValidOptionalMap('avatarConfig', 30) &&
+        isValidOptionalMap('rpg_stats', 20);
+    }
+
+    function isValidKeyLinkedRegistration(userId) {
+      return isOwner(userId) &&
+        'related_key' in request.resource.data &&
+        request.resource.data.related_key is string &&
+        exists(/databases/$(database)/documents/access_keys/$(request.resource.data.related_key)) &&
+        get(/databases/$(database)/documents/access_keys/$(request.resource.data.related_key)).data.used_by_uid == request.auth.uid &&
+        get(/databases/$(database)/documents/access_keys/$(request.resource.data.related_key)).data.type == request.resource.data.role;
+    }
+
+    function isValidAccessKey(data) {
+      return hasRequiredFields(['code', 'type', 'status']) &&
+        validStringLength('code', 1, 50) &&
+        data.type in ['TEACHER', 'SUPER_ADMIN'] &&
+        data.status in ['AVAILABLE', 'USED'] &&
+        isValidOptionalString('assigned_name', 0, 100) &&
+        isValidOptionalString('generated_by', 1, 128) &&
+        isValidOptionalString('used_by_uid', 1, 128);
+    }
+
+    function isValidQuiz(data) {
+      return hasRequiredFields(['title', 'course', 'level', 'teacher_id', 'questions']) &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('course', 1, 100) &&
+        validStringLength('level', 1, 100) &&
+        validStringLength('teacher_id', 1, 128) &&
+        isValidOptionalString('teacher_name', 0, 100) &&
+        data.questions is list &&
+        data.questions.size() >= 1 &&
+        data.questions.size() <= 200 &&
+        (!('active' in data) || data.active is bool);
+    }
+
+    function isValidSession(data) {
+      return hasRequiredFields(['quiz_id', 'status']) &&
+        validStringLength('quiz_id', 1, 128) &&
+        data.status in ['WAITING', 'LOBBY', 'RACING', 'FINISHED'] &&
+        isValidOptionalString('id', 1, 128) &&
+        isValidOptionalString('quiz_title', 0, 200) &&
+        isValidOptionalString('host_id', 1, 128) &&
+        isValidOptionalString('host_name', 0, 100) &&
+        isValidOptionalString('mode', 1, 50) &&
+        isValidOptionalNullableString('group_id', 128) &&
+        isValidOptionalList('quiz_data', 200) &&
+        isValidOptionalList('player_uids', 200) &&
+        isValidOptionalList('group_students', 200) &&
+        isValidOptionalMap('players', 200) &&
+        isValidOptionalMap('teams', 10);
+    }
+
+    function isValidMetadata(data) {
+      return hasRequiredFields(['name']) &&
+        validStringLength('name', 1, 100) &&
+        data.keys().hasOnly(['name']);
+    }
+
+    function isValidGroup(data) {
+      return hasRequiredFields(['name', 'students', 'teacher_id']) &&
+        validStringLength('name', 1, 100) &&
+        validStringLength('teacher_id', 1, 128) &&
+        data.students is list &&
+        data.students.size() <= 200;
+    }
+
+    function isValidFeedback(data) {
+      return hasRequiredFields(['category', 'rating', 'comment']) &&
+        validStringLength('category', 1, 50) &&
+        data.rating is number &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        validStringLength('comment', 0, 1000) &&
+        isValidOptionalNullableString('sessionId', 128) &&
+        isValidOptionalNullableString('sessionPin', 20) &&
+        isValidOptionalNullableString('quizId', 128) &&
+        isValidOptionalString('quizTitle', 0, 200) &&
+        isValidOptionalString('mode', 0, 50) &&
+        isValidOptionalNullableString('studentId', 128) &&
+        isValidOptionalString('studentNickname', 0, 100) &&
+        isValidOptionalString('categoryLabel', 0, 100) &&
+        isValidOptionalString('createdAtLocal', 0, 50);
+    }
+
+    function isValidErrorLog(data) {
+      return hasRequiredFields(['message']) &&
+        validStringLength('message', 1, 1000) &&
+        isValidOptionalString('source', 0, 500) &&
+        isValidOptionalString('userAgent', 0, 500) &&
+        isValidOptionalString('url', 0, 1000) &&
+        (!('lineno' in data) || data.lineno is number) &&
+        (!('colno' in data) || data.colno is number);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. USUARIOS
+    // Authenticated users (including anonymous Firebase Auth for custom DB login)
+    // can query users during login. Role escalation is blocked on create/update.
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        (
+          isSuperAdmin() ||
+          request.resource.data.role == 'STUDENT' ||
+          isValidKeyLinkedRegistration(userId)
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        (
+          isSuperAdmin() ||
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['monedas', 'inventory', 'equipped_pieces', 'avatarConfig', 'rpg_stats']) ||
+          (
+            isValidKeyLinkedRegistration(userId) &&
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['role', 'related_key'])
+          )
+        );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // 2. CLAVES DE ACCESO
+    // 'get' is public so key validation works before/during login.
+    // 'list', 'create', 'delete' are restricted to SUPER_ADMIN.
+    // Non-admins can only redeem an AVAILABLE key to USED with their own auth UID.
+    match /access_keys/{keyId} {
+      allow get: if true;
+      allow list: if isSuperAdmin();
+
+      allow create: if isSuperAdmin() &&
+        isValidAccessKey(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        isValidAccessKey(request.resource.data) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        (
+          isSuperAdmin() ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'used_by_uid', 'used_at']) &&
+            resource.data.status == 'AVAILABLE' &&
+            request.resource.data.status == 'USED' &&
+            request.resource.data.used_by_uid == request.auth.uid
+          )
+        );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // 3. EXÁMENES
+    match /quizzes/{quizId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidQuiz(request.resource.data);
+      allow update: if isAuthenticated() &&
+        isValidQuiz(request.resource.data) &&
+        areImmutableFieldsUnchanged(['created_at']);
+      allow delete: if isAuthenticated();
+    }
+
+    // 4. SESIONES DE JUEGO
+    match /sessions/{sessionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidSession(request.resource.data);
+      allow update: if isAuthenticated() &&
+        isValidSession(request.resource.data) &&
+        areImmutableFieldsUnchanged(['quiz_id', 'host_id']);
+      allow delete: if isSuperAdmin();
+    }
+
+    // 4.1 ERROR LOGS (Create only, no read/update/delete)
+    match /error_logs/{logId} {
+      allow create: if isValidErrorLog(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // 5. METADATOS (CURSOS / NIVELES)
+    match /courses/{courseId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isSuperAdmin() && isValidMetadata(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /levels/{levelId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isSuperAdmin() && isValidMetadata(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // 6. GRUPOS DE ESTUDIANTES
+    // Public read kept so Login.jsx can list groups on mount before anonymous auth settles.
+    match /groups/{groupId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidGroup(request.resource.data);
+      allow update: if isAuthenticated() &&
+        isValidGroup(request.resource.data) &&
+        areImmutableFieldsUnchanged(['teacher_id', 'created_at']);
+      allow delete: if isAuthenticated();
+    }
+
+    // 7. COMENTARIOS Y FEEDBACK DE ESTUDIANTES
+    match /feedback/{feedbackId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidFeedback(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Default deny for any unmatched path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

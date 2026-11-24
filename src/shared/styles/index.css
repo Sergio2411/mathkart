@@ -1,0 +1,1180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scrollBgX {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: -200px 0;
+    }
+  }
+
+  .animate-scroll-bg {
+    animation: scrollBgX 2s linear infinite;
+  }
+
+  .animate-scroll-bg-fast {
+    animation: scrollBgX 0.5s linear infinite;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-gray-700 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-purple-600;
+  }
+}
+
+body {
+  @apply bg-gray-900 text-gray-100;
+  overscroll-behavior: none;
+  /* Evita el efecto de "rebote" en iOS */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Elimina el delay de 300ms en tap en iOS/Android para todos los botones e inputs */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Evita zoom accidental al hacer doble tap en iOS */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe area insets para iPhones con notch */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Ocultar scrollbar en móvil para elementos overflow-x */
+.scroll-x-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scroll-x-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+/* Top-Down Retro Racing Track */
+.racing-world {
+  position: relative;
+  min-width: 100%;
+  width: max-content;
+  min-height: 250px; /* fallback min-height */
+  height: 100%;
+  background: #15803d; /* Grass color */
+  display: flex;
+  align-items: center; /* center vertically */
+}
+
+.racing-track {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background-color: #334155;
+  border-left: 8px solid #94a3b8;
+  border-right: 8px solid #94a3b8;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+}
+
+.racing-track-scrollable {
+  min-height: 1500px;
+  height: max-content;
+  width: 100%;
+}
+
+/* Rumble strips (pianos) */
+.racing-track::before,
+.racing-track::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #ef4444 0px,
+    #ef4444 30px,
+    #ffffff 30px,
+    #ffffff 60px
+  );
+  animation: moveTopDown 0.4s linear infinite;
+  z-index: 10;
+  will-change: background-position;
+  transform: translateZ(0);
+}
+.racing-track::before {
+  left: -24px;
+}
+.racing-track::after {
+  right: -24px;
+}
+
+/* Dashed lane lines */
+.racing-lane-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.8) 0px,
+    rgba(255, 255, 255, 0.8) 60px,
+    transparent 60px,
+    transparent 120px
+  );
+  animation: moveTopDown 0.4s linear infinite;
+  will-change: background-position;
+  transform: translateZ(0);
+}
+.racing-lane-line.line-1 {
+  left: 11.11%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-2 {
+  left: 22.22%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-3 {
+  left: 33.33%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-4 {
+  left: 44.44%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-5 {
+  left: 55.55%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-6 {
+  left: 66.66%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-7 {
+  left: 77.77%;
+  transform: translateX(-50%);
+}
+.racing-lane-line.line-8 {
+  left: 88.88%;
+  transform: translateX(-50%);
+}
+
+@keyframes moveTopDown {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 120px;
+  }
+}
+
+/* CSS Kart - Optimized for low-end / potato mobile devices */
+.kart-wrapper {
+  position: absolute;
+  will-change: transform, bottom, left;
+  transition:
+    transform 0.35s ease-out,
+    bottom 0.35s ease-out,
+    left 0.35s ease-out;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  transform: translateZ(0);
+}
+
+.kart-body {
+  width: 64px;
+  height: 48px;
+  border-radius: 6px 12px 12px 6px;
+  position: relative;
+  box-shadow:
+    inset -12px 0 10px rgba(0, 0, 0, 0.4),
+    0 6px 12px -2px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  transform: translateZ(0);
+}
+
+.kart-tire {
+  position: absolute;
+  width: 20px;
+  height: 10px;
+  background: #111;
+  border-radius: 4px;
+  z-index: 10;
+}
+.kart-tire.front-left {
+  right: 12px;
+  top: -6px;
+}
+.kart-tire.front-right {
+  right: 12px;
+  bottom: -6px;
+}
+.kart-tire.rear-left {
+  left: 12px;
+  top: -6px;
+}
+.kart-tire.rear-right {
+  left: 12px;
+  bottom: -6px;
+}
+
+/* Emoji sitting in kart */
+.kart-driver {
+  font-size: 1.8rem;
+  margin-right: -10px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  z-index: 30;
+}
+
+/* Acceleration and Nitro Boosting Effects */
+.racing-track.accelerating::before,
+.racing-track.accelerating::after,
+.racing-track.accelerating .racing-lane-line {
+  animation-duration: 0.08s !important;
+}
+
+.kart-wrapper.boosting .kart-body {
+  animation: kart-shake 0.05s infinite alternate !important;
+  box-shadow:
+    0 0 25px rgba(6, 182, 212, 0.8),
+    inset -12px 0 10px rgba(0, 0, 0, 0.4) !important;
+}
+
+@keyframes kart-shake {
+  0% {
+    transform: scale(1.05) translate(-2px, -1px) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1.05) translate(2px, 1px) rotate(1deg);
+  }
+}
+
+.nitro-flame {
+  position: absolute;
+  left: -28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 20px;
+  background: linear-gradient(to left, #06b6d4, #3b82f6, transparent);
+  clip-path: polygon(100% 20%, 75% 0%, 0% 50%, 75% 100%, 100% 80%);
+  filter: drop-shadow(0 0 8px #06b6d4) drop-shadow(0 0 15px #3b82f6);
+  animation: nitro-flicker 0.06s infinite alternate;
+  z-index: 5;
+  pointer-events: none;
+}
+
+@keyframes nitro-flicker {
+  0% {
+    transform: translateY(-50%) scaleY(0.85) scaleX(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-50%) scaleY(1.2) scaleX(1.35);
+    opacity: 1;
+  }
+}
+
+/* Electric Rays (Streak) Effect */
+.streak-active {
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+}
+.streak-level-1 {
+  box-shadow:
+    0 0 25px rgba(59, 130, 246, 0.8),
+    inset 0 0 15px rgba(59, 130, 246, 0.6) !important;
+}
+.streak-level-2 {
+  box-shadow:
+    0 0 35px rgba(168, 85, 247, 1),
+    inset 0 0 20px rgba(168, 85, 247, 0.8) !important;
+}
+.streak-level-3 {
+  box-shadow:
+    0 0 50px rgba(234, 179, 8, 1),
+    inset 0 0 30px rgba(234, 179, 8, 1) !important;
+}
+.streak-level-3 .kart-body {
+  animation: kart-shake-intense 0.04s infinite alternate !important;
+}
+
+@keyframes kart-shake-intense {
+  0% {
+    transform: scale(1.08) translate(-3px, -2px) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1.08) translate(3px, 2px) rotate(2deg);
+  }
+}
+
+.electric-rays-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.electric-ray {
+  position: absolute;
+  background: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  border: 2px solid transparent;
+  animation:
+    electric-flicker 0.1s infinite alternate,
+    electric-rotate 2s linear infinite;
+}
+
+.streak-level-1 .electric-ray {
+  border-color: rgba(96, 165, 250, 0.8);
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.8);
+}
+.streak-level-2 .electric-ray {
+  border-color: rgba(192, 132, 252, 0.9);
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.9);
+  animation-duration: 0.08s, 1.5s;
+}
+.streak-level-3 .electric-ray {
+  border-color: rgba(250, 204, 21, 1);
+  box-shadow:
+    0 0 15px rgba(250, 204, 21, 1),
+    inset 0 0 10px rgba(250, 204, 21, 0.8);
+  border-width: 3px;
+  animation-duration: 0.05s, 1s;
+}
+
+.ray-1 {
+  width: 100%;
+  height: 80%;
+  transform-origin: 50% 50%;
+}
+.ray-2 {
+  width: 80%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  animation-direction: reverse !important;
+}
+.ray-3 {
+  width: 110%;
+  height: 110%;
+  transform-origin: 40% 60%;
+}
+.streak-level-1 .ray-3 {
+  display: none;
+}
+.ray-4 {
+  width: 120%;
+  height: 90%;
+  transform-origin: 60% 40%;
+  animation-direction: reverse !important;
+}
+.streak-level-1 .ray-4,
+.streak-level-2 .ray-4 {
+  display: none;
+}
+
+@keyframes electric-flicker {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.95);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  25% {
+    clip-path: polygon(10% 0, 90% 10%, 100% 90%, 0 100%);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+    clip-path: polygon(0 10%, 100% 0, 90% 100%, 10% 90%);
+  }
+  75% {
+    clip-path: polygon(0 0, 95% 5%, 100% 100%, 5% 95%);
+  }
+  100% {
+    opacity: 0.4;
+    transform: scale(0.98);
+    clip-path: polygon(5% 5%, 100% 0, 95% 100%, 0 95%);
+  }
+}
+
+@keyframes electric-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hero Avatar Streak Auras (Modo Jefe y Jefe Ritmo) */
+.hero-aura-1 {
+  border-radius: 9999px;
+  box-shadow:
+    0 0 16px rgba(59, 130, 246, 0.9),
+    inset 0 0 8px rgba(59, 130, 246, 0.5);
+  border: 2px solid rgba(96, 165, 250, 0.95);
+}
+
+.hero-aura-2 {
+  border-radius: 9999px;
+  box-shadow:
+    0 0 22px rgba(168, 85, 247, 0.95),
+    inset 0 0 10px rgba(168, 85, 247, 0.6);
+  border: 2.5px solid rgba(192, 132, 252, 0.95);
+}
+
+.hero-aura-3 {
+  border-radius: 9999px;
+  box-shadow:
+    0 0 30px rgba(250, 204, 21, 1),
+    inset 0 0 14px rgba(250, 204, 21, 0.7);
+  border: 3px solid rgba(250, 204, 21, 1);
+  animation: hero-aura-gold-pulse 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes hero-aura-gold-pulse {
+  0% {
+    box-shadow:
+      0 0 20px rgba(250, 204, 21, 0.8),
+      inset 0 0 8px rgba(250, 204, 21, 0.5);
+  }
+  100% {
+    box-shadow:
+      0 0 36px rgba(250, 204, 21, 1),
+      inset 0 0 18px rgba(250, 204, 21, 0.9);
+  }
+}
+
+/* Latidos de corazón para Aura Nivel 2 (Púrpura) */
+.aura-heartbeat-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid rgba(192, 132, 252, 0.85);
+  pointer-events: none;
+  animation: aura-heartbeat 1.4s ease-in-out infinite;
+}
+
+@keyframes aura-heartbeat {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+  14% {
+    transform: scale(1.16);
+    opacity: 1;
+    border-color: rgba(216, 180, 254, 1);
+  }
+  28% {
+    transform: scale(1.02);
+    opacity: 0.8;
+  }
+  42% {
+    transform: scale(1.24);
+    opacity: 0.35;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+/* Brillos de estrellas saliendo para Aura Nivel 3 (Oro) */
+.star-sparkle-container {
+  position: absolute;
+  inset: -14px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 25;
+}
+
+.star-sparkle {
+  position: absolute;
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.9));
+}
+
+.star-sparkle-1 {
+  top: 10%;
+  left: 10%;
+  animation: star-float-1 1.6s ease-out infinite;
+}
+.star-sparkle-2 {
+  top: 12%;
+  right: 10%;
+  animation: star-float-2 1.8s ease-out infinite 0.4s;
+}
+.star-sparkle-3 {
+  bottom: 10%;
+  left: 15%;
+  animation: star-float-3 1.5s ease-out infinite 0.8s;
+}
+.star-sparkle-4 {
+  bottom: 12%;
+  right: 15%;
+  animation: star-float-4 1.7s ease-out infinite 1.2s;
+}
+
+@keyframes star-float-1 {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-8px, -12px) scale(1.2) rotate(45deg);
+  }
+  100% {
+    transform: translate(-16px, -24px) scale(0) rotate(90deg);
+    opacity: 0;
+  }
+}
+@keyframes star-float-2 {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+    transform: translate(10px, -10px) scale(1.3) rotate(-45deg);
+  }
+  100% {
+    transform: translate(18px, -22px) scale(0) rotate(-90deg);
+    opacity: 0;
+  }
+}
+@keyframes star-float-3 {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-10px, 8px) scale(1.1) rotate(60deg);
+  }
+  100% {
+    transform: translate(-16px, 16px) scale(0) rotate(120deg);
+    opacity: 0;
+  }
+}
+@keyframes star-float-4 {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+    transform: translate(8px, 10px) scale(1.2) rotate(-60deg);
+  }
+  100% {
+    transform: translate(14px, 18px) scale(0) rotate(-120deg);
+    opacity: 0;
+  }
+}
+
+.speed-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(255, 255, 255, 0.95),
+    transparent
+  );
+  animation: speed-line-anim 0.25s linear infinite;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.speed-line.line-a {
+  top: 20%;
+  width: 180px;
+  animation-delay: 0s;
+}
+.speed-line.line-b {
+  top: 50%;
+  width: 280px;
+  animation-delay: 0.08s;
+}
+.speed-line.line-c {
+  top: 80%;
+  width: 220px;
+  animation-delay: 0.04s;
+}
+
+@keyframes speed-line-anim {
+  0% {
+    left: 100%;
+  }
+  100% {
+    left: -300px;
+  }
+}
+
+/* Car Upgrades (Cosmetic) - Gunbound Style */
+/* Motor */
+.nitro-flame.motor_zafiro {
+  filter: drop-shadow(0 0 10px #06b6d4) drop-shadow(0 0 20px #3b82f6);
+  background: #3b82f6;
+  transform: translateY(-50%) scale(1.4);
+}
+.nitro-flame.motor_rosa {
+  filter: drop-shadow(0 0 15px #ec4899) drop-shadow(0 0 25px #be185d);
+  background: #ec4899;
+  transform: translateY(-50%) scale(1.6);
+}
+.nitro-flame.motor_infernal {
+  filter: drop-shadow(0 0 20px #eab308) drop-shadow(0 0 35px #ef4444);
+  background: linear-gradient(to left, #eab308, #ef4444, transparent);
+  transform: translateY(-50%) scale(2);
+}
+
+/* Llantas */
+.kart-tire.llantas_esmeralda {
+  box-shadow: 0 0 8px #10b981;
+  border: 2px solid #10b981;
+}
+.kart-tire.llantas_neon {
+  box-shadow: 0 0 12px #06b6d4;
+  border: 2px solid #06b6d4;
+}
+.kart-tire.llantas_rubi {
+  box-shadow: 0 0 15px #f43f5e;
+  border: 2px solid #f43f5e;
+  background: #9f1239;
+}
+
+/* Turbo (Aceleración más exagerada) */
+.kart-driver.turbo_agil.animate-pulse {
+  animation: turboPulseAgil 0.3s infinite alternate;
+}
+.kart-driver.turbo_acrobata.animate-pulse {
+  animation: turboPulseAcro 0.2s infinite alternate;
+}
+.kart-driver.turbo_extremo.animate-pulse {
+  animation: turboPulseExtremo 0.15s infinite alternate;
+}
+@keyframes turboPulseAgil {
+  from {
+    transform: scale(1) translateY(0);
+  }
+  to {
+    transform: scale(1.3) translateY(-10px);
+  }
+}
+@keyframes turboPulseAcro {
+  from {
+    transform: scale(1) translateY(0);
+  }
+  to {
+    transform: scale(1.6) translateY(-20px) rotate(10deg);
+  }
+}
+@keyframes turboPulseExtremo {
+  from {
+    transform: scale(1) translateY(0);
+  }
+  to {
+    transform: scale(2) translateY(-30px) rotate(180deg);
+  }
+}
+
+/* Chasis (Aura Neón) */
+.kart-body.chasis_zafiro {
+  box-shadow:
+    inset -12px 0 10px rgba(0, 0, 0, 0.4),
+    0 0 20px #3b82f6 !important;
+  border: 2px solid #3b82f6;
+}
+.kart-body.chasis_amatista {
+  box-shadow:
+    inset -12px 0 10px rgba(0, 0, 0, 0.4),
+    0 0 30px #a855f7 !important;
+  border: 2px solid #a855f7;
+}
+.kart-body.chasis_dorada {
+  box-shadow:
+    inset -12px 0 10px rgba(0, 0, 0, 0.4),
+    0 0 45px #eab308 !important;
+  border: 2px solid #eab308;
+}
+
+/* Alerón (Alas) */
+.kart-aleron {
+  position: absolute;
+  z-index: 15;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.kart-aleron.alas_angel::before,
+.kart-aleron.alas_angel::after {
+  content: "🪽";
+  font-size: 24px;
+  position: absolute;
+  left: 50%;
+}
+.kart-aleron.alas_angel::before {
+  top: -22px;
+  transform: translateX(-50%) rotate(-90deg);
+}
+.kart-aleron.alas_angel::after {
+  bottom: -22px;
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.kart-aleron.alas_murcielago::before,
+.kart-aleron.alas_murcielago::after {
+  content: "🦇";
+  font-size: 24px;
+  position: absolute;
+  left: 50%;
+}
+.kart-aleron.alas_murcielago::before {
+  top: -22px;
+  transform: translateX(-50%) rotate(90deg);
+}
+.kart-aleron.alas_murcielago::after {
+  bottom: -22px;
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.kart-aleron.aleron_carbono {
+  width: 8px;
+  height: 34px;
+  background: #333;
+  position: absolute;
+  left: -6px;
+  top: 7px;
+  border-radius: 2px;
+  box-shadow: 2px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Parachoques (Puntas) */
+.kart-parachoques {
+  position: absolute;
+  right: -4px;
+  top: 0;
+  height: 100%;
+  width: 10px;
+  pointer-events: none;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.kart-parachoques.puntas_acero::before,
+.kart-parachoques.puntas_acero::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 10px solid #cbd5e1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+.kart-parachoques.puntas_neon::before,
+.kart-parachoques.puntas_neon::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 15px solid #22d3ee;
+  filter: drop-shadow(0 0 5px #22d3ee);
+}
+.kart-parachoques.taladro {
+  width: 20px;
+  height: 20px;
+  background: repeating-linear-gradient(
+    45deg,
+    #64748b,
+    #64748b 4px,
+    #475569 4px,
+    #475569 8px
+  );
+  border-radius: 0 50% 50% 0;
+  position: absolute;
+  top: 14px;
+  right: -12px;
+  animation: spin-drill 0.2s linear infinite;
+  border-left: 2px solid #333;
+}
+@keyframes spin-drill {
+  100% {
+    transform: rotateX(360deg);
+  }
+}
+
+/* Efecto (Animaciones) */
+.kart-efecto {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  border-radius: inherit;
+}
+.kart-efecto.efecto_rayos {
+  animation: electric-sparks 0.4s infinite;
+}
+@keyframes electric-sparks {
+  0% {
+    box-shadow:
+      0 0 10px #fef08a,
+      inset 0 0 10px #fef08a;
+  }
+  50% {
+    box-shadow:
+      0 0 20px #eab308,
+      inset 0 0 20px #eab308;
+  }
+  100% {
+    box-shadow:
+      0 0 5px #ca8a04,
+      inset 0 0 5px #ca8a04;
+  }
+}
+.kart-efecto.efecto_fuego {
+  background: radial-gradient(
+    circle at bottom,
+    rgba(239, 68, 68, 0.5) 0%,
+    transparent 60%
+  );
+  animation: fire-flicker 0.15s infinite;
+}
+@keyframes fire-flicker {
+  0% {
+    opacity: 0.8;
+    filter: hue-rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    filter: hue-rotate(15deg);
+  }
+}
+.kart-efecto.efecto_estelar::after {
+  content: "✨";
+  position: absolute;
+  font-size: 20px;
+  animation: float-star 0.6s infinite linear;
+  left: -10px;
+  top: 0;
+  text-shadow: 0 0 10px #fff;
+}
+.kart-efecto.efecto_estelar::before {
+  content: "✨";
+  position: absolute;
+  font-size: 14px;
+  animation: float-star 0.8s infinite linear 0.3s;
+  left: 10px;
+  top: 10px;
+  text-shadow: 0 0 10px #fff;
+}
+@keyframes float-star {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Boss Attacks Animations */
+@keyframes boss-fire {
+  0% {
+    transform: scale(1.4) rotate(-5deg);
+    filter: drop-shadow(0 0 50px #ef4444);
+  }
+  50% {
+    transform: scale(1.5) rotate(5deg);
+    filter: drop-shadow(0 0 80px #f97316);
+  }
+  100% {
+    transform: scale(1.4) rotate(0deg);
+    filter: drop-shadow(0 0 50px #ef4444);
+  }
+}
+.animate-boss-fire {
+  animation: boss-fire 0.4s ease-in-out infinite !important;
+}
+
+@keyframes boss-ice {
+  0% {
+    transform: scale(1.4) translateY(-10px);
+    filter: drop-shadow(0 0 50px #06b6d4);
+  }
+  50% {
+    transform: scale(1.4) translateY(10px);
+    filter: drop-shadow(0 0 80px #38bdf8);
+  }
+  100% {
+    transform: scale(1.4) translateY(0);
+    filter: drop-shadow(0 0 50px #06b6d4);
+  }
+}
+.animate-boss-ice {
+  animation: boss-ice 0.5s ease-in-out infinite !important;
+}
+
+@keyframes boss-quake {
+  0% {
+    transform: scale(1.3) translate(-8px, -5px) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.3) translate(8px, 5px) rotate(3deg);
+  }
+  100% {
+    transform: scale(1.3) translate(0, 0) rotate(0deg);
+  }
+}
+.animate-boss-quake {
+  animation: boss-quake 0.08s infinite !important;
+}
+
+@keyframes shake-screen {
+  0% {
+    transform: translate(2px, 1px) rotate(0deg);
+  }
+  10% {
+    transform: translate(-1px, -2px) rotate(-1deg);
+  }
+  20% {
+    transform: translate(-3px, 0px) rotate(1deg);
+  }
+  30% {
+    transform: translate(0px, 2px) rotate(0deg);
+  }
+  40% {
+    transform: translate(1px, -1px) rotate(1deg);
+  }
+  50% {
+    transform: translate(-1px, 2px) rotate(-1deg);
+  }
+  60% {
+    transform: translate(-3px, 1px) rotate(0deg);
+  }
+  70% {
+    transform: translate(2px, 1px) rotate(-1deg);
+  }
+  80% {
+    transform: translate(-1px, -1px) rotate(1deg);
+  }
+  90% {
+    transform: translate(2px, 2px) rotate(0deg);
+  }
+  100% {
+    transform: translate(1px, -2px) rotate(-1deg);
+  }
+}
+.animate-shake-screen {
+  animation: shake-screen 0.15s infinite !important;
+}
+
+@keyframes screen-quake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  15% {
+    transform: translate(-3px, 2px) rotate(-1deg);
+  }
+  30% {
+    transform: translate(3px, -3px) rotate(1deg);
+  }
+  45% {
+    transform: translate(-3px, -2px) rotate(-0.5deg);
+  }
+  60% {
+    transform: translate(3px, 2px) rotate(0.5deg);
+  }
+  75% {
+    transform: translate(-2px, 3px) rotate(-1deg);
+  }
+  90% {
+    transform: translate(2px, -2px) rotate(1deg);
+  }
+}
+
+.animate-screen-quake {
+  animation: screen-quake 0.12s infinite !important;
+}
+
+.backdrop-blur-xs {
+  backdrop-filter: blur(2px);
+}
+
+/* =========================================================
+   POTATO / LITE MODE & NO HARDWARE ACCELERATION FALLBACKS
+   Garantiza fluidez total en equipos antiguos, netbooks escolares,
+   dispositivos sin aceleración por hardware o renderizado por CPU.
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .racing-track::before,
+  .racing-track::after,
+  .racing-lane-line {
+    animation: none !important;
+  }
+}
+
+body.potato-mode .racing-track::before,
+body.potato-mode .racing-track::after,
+body.potato-mode .racing-lane-line {
+  animation: none !important;
+}
+
+body.potato-mode [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(17, 24, 39, 0.95) !important;
+}
+
+body.potato-mode .speed-line,
+body.potato-mode .nitro-flame,
+body.potato-mode .electric-rays-container,
+body.potato-mode .kart-efecto,
+body.potato-mode .animate-shake-screen {
+  display: none !important;
+  animation: none !important;
+}
+
+body.potato-mode .racing-track {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.potato-mode .kart-body {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.potato-mode .kart-wrapper {
+  transition:
+    bottom 0.25s linear,
+    left 0.25s linear !important;
+  will-change: auto !important;
+}
+
+body.potato-mode svg,
+body.potato-mode img {
+  filter: none !important;
+}
+
+/* Boss Custom SVG Animations */
+@keyframes boss-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1deg);
+  }
+}
+
+.animate-boss-float {
+  animation: boss-float 3.2s ease-in-out infinite;
+}
+
+@keyframes boss-panting {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  30% {
+    transform: translateY(4px) scale(0.97, 1.02);
+  }
+  60% {
+    transform: translateY(-2px) scale(1.02, 0.98);
+  }
+}
+
+.animate-boss-panting {
+  animation: boss-panting 1.8s ease-in-out infinite !important;
+}
+
+@keyframes boss-hit {
+  0% {
+    transform: scale(1) translate(0, 0);
+    filter: brightness(2) drop-shadow(0 0 25px #ef4444);
+  }
+  25% {
+    transform: scale(1.15) translate(-6px, 3px);
+  }
+  50% {
+    transform: scale(1.15) translate(6px, -3px);
+  }
+  75% {
+    transform: scale(1.08) translate(-3px, -2px);
+  }
+  100% {
+    transform: scale(1) translate(0, 0);
+  }
+}
+
+.animate-boss-hit {
+  animation: boss-hit 0.35s ease-out;
+}

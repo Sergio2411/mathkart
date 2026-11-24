@@ -1,0 +1,7 @@
+.firebase/
+dist/
+dist-ssr/
+node_modules/
+.agents/
+eslint-results.json
+*.cache

@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MathKart — Modo Dancing (Bailan solo al acertar, Grises si fallan)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --neon-pink: #ff2d78;
+      --neon-blue: #00d4ff;
+      --neon-purple: #a855f7;
+      --neon-yellow: #facc15;
+      --neon-green: #22c55e;
+      --neon-gold: #ffd700;
+      --dark-bg: #070714;
+      --stage-bg: #0f0e24;
+    }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--dark-bg);
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    /* ESCENARIO GENERAL */
+    .dance-stage {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 120%, #1a1438 0%, #0c0b1d 60%, var(--dark-bg) 100%);
+    }
+
+    /* PISTA DE BAILE DISCO 3D */
+    .disco-floor {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48%;
+      perspective: 800px;
+      overflow: hidden;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .disco-grid {
+      position: absolute;
+      inset: -20% -10% -10% -10%;
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      transform: rotateX(60deg);
+      transform-origin: top center;
+      gap: 3px;
+    }
+    .disco-tile {
+      border-radius: 2px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+      background: rgba(255,255,255,0.025);
+    }
+
+    /* LUCES SPOTLIGHTS & LÁSER */
+    .spotlights {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .spotlight {
+      position: absolute;
+      width: 380px;
+      height: 700px;
+      background: conic-gradient(from 0deg, transparent 155deg, rgba(255,255,255,0.06) 170deg, transparent 185deg);
+      transform-origin: top center;
+      top: -80px;
+    }
+    .spotlight-1 { left: 4%; animation: spot-swing-1 4.2s ease-in-out infinite; }
+    .spotlight-2 { right: 4%; animation: spot-swing-2 5.2s ease-in-out infinite; }
+    .spotlight-3 { left: 48%; animation: spot-swing-3 3.8s ease-in-out infinite; }
+    @keyframes spot-swing-1 { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(16deg); } }
+    @keyframes spot-swing-2 { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-16deg); } }
+    @keyframes spot-swing-3 { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+
+    .laser-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+    .laser-beam {
+      position: absolute;
+      width: 2px;
+      height: 100%;
+      opacity: 0;
+      transform-origin: top center;
+    }
+    .laser-beam.active { animation: laser-flash 0.65s ease-out forwards; }
+    @keyframes laser-flash { 0% { opacity: 0.9; filter: drop-shadow(0 0 12px currentColor); } 100% { opacity: 0; } }
+
+    .particles-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particle-fly 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+    @keyframes particle-fly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1.3); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+    }
+
+    /* BARRA SUPERIOR */
+    .top-bar {
+      position: relative;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: linear-gradient(180deg, rgba(9, 8, 22, 0.96) 0%, rgba(9, 8, 22, 0.8) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mode-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      box-shadow: 0 0 20px rgba(255, 45, 120, 0.35);
+    }
+    .live-tally {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .tally-dancing { color: #38bdf8; display: flex; align-items: center; gap: 4px; }
+    .tally-resting { color: #a78bfa; display: flex; align-items: center; gap: 4px; }
+
+    /* MÚSICA ADAPTATIVA: CAJA DE CONTROL Y CAPAS ACTIVAS */
+    .music-control-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1.5px solid rgba(168, 85, 247, 0.4);
+      padding: 5px 14px;
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
+      transition: all 0.3s ease;
+    }
+    .music-control-box.tier-3 {
+      border-color: rgba(250, 204, 21, 0.8);
+      background: rgba(250, 204, 21, 0.18);
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.35);
+    }
+    .music-control-box.music-chill {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(14, 116, 144, 0.25);
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.3);
+    }
+
+    .music-btn {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      border: none;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .music-btn.chill-btn {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+    }
+    .music-btn:hover {
+      box-shadow: 0 0 15px rgba(236, 72, 153, 0.6);
+      transform: scale(1.03);
+    }
+
+    /* BARRA DE CAPAS MUSICALES */
+    .music-layers-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .layer-pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #64748b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+    .layer-pill.active {
+      background: rgba(56, 189, 248, 0.25);
+      color: #38bdf8;
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+    .layer-pill.tier-claps.active {
+      background: rgba(168, 85, 247, 0.3);
+      color: #c084fc;
+      border-color: #c084fc;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+    }
+    .layer-pill.tier-synths.active {
+      background: rgba(236, 72, 153, 0.3);
+      color: #f472b6;
+      border-color: #f472b6;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.6);
+    }
+    .layer-pill.tier-lead.active {
+      background: rgba(250, 204, 21, 0.35);
+      color: #facc15;
+      border-color: #facc15;
+      box-shadow: 0 0 15px rgba(250, 204, 21, 0.7);
+      animation: pulse-gold 1s infinite alternate;
+    }
+    @keyframes pulse-gold { 0% { transform: scale(1); } 100% { transform: scale(1.08); } }
+
+    .music-equalizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 16px;
+      width: 18px;
+    }
+    .eq-bar {
+      flex: 1;
+      background: var(--neon-pink);
+      border-radius: 1px;
+      height: 30%;
+      transition: height 0.1s;
+    }
+    .music-active .eq-bar:nth-child(1) { animation: eq-anim 0.5s ease-in-out infinite alternate; }
+    .music-active .eq-bar:nth-child(2) { animation: eq-anim 0.4s ease-in-out infinite alternate 0.1s; }
+    .music-active .eq-bar:nth-child(3) { animation: eq-anim 0.6s ease-in-out infinite alternate 0.2s; }
+    .music-active .eq-bar:nth-child(4) { animation: eq-anim 0.45s ease-in-out infinite alternate 0.15s; }
+    
+    .music-chill .eq-bar {
+      background: #38bdf8 !important;
+    }
+    .music-chill .eq-bar:nth-child(1) { animation: eq-chill 1.2s ease-in-out infinite alternate; }
+    .music-chill .eq-bar:nth-child(2) { animation: eq-chill 1.0s ease-in-out infinite alternate 0.2s; }
+    .music-chill .eq-bar:nth-child(3) { animation: eq-chill 1.4s ease-in-out infinite alternate 0.4s; }
+    .music-chill .eq-bar:nth-child(4) { animation: eq-chill 1.1s ease-in-out infinite alternate 0.3s; }
+    
+    @keyframes eq-anim { 0% { height: 20%; } 100% { height: 95%; } }
+    @keyframes eq-chill { 0% { height: 25%; } 100% { height: 60%; } }
+
+    /* TIEMPO TOTAL DE SESIÓN */
+    .session-timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1.5px solid rgba(0, 212, 255, 0.35);
+      padding: 5px 14px;
+      border-radius: 16px;
+      box-shadow: 0 0 18px rgba(0, 212, 255, 0.15);
+    }
+    .timer-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--neon-blue);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .timer-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-val.warning {
+      color: #f43f5e;
+      animation: pulse-warn 1s infinite;
+    }
+    @keyframes pulse-warn { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .end-session-btn {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1.5px solid rgba(244, 63, 94, 0.4);
+      color: #fb7185;
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .end-session-btn:hover {
+      background: #f43f5e;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(244, 63, 94, 0.5);
+    }
+
+    /* ESCENARIO DE BAILE */
+    .stage-canvas {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage-headers {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 25px;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .area-sign {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+    }
+    .area-dance {
+      color: var(--neon-pink);
+      background: rgba(255, 45, 120, 0.12);
+      border: 1px solid rgba(255, 45, 120, 0.35);
+    }
+    .area-lounge {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    /* CONTENEDOR 2 FILAS DE BAILARINES */
+    .dancers-stage-area {
+      position: absolute;
+      bottom: 12%;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      z-index: 20;
+      padding: 0 15px;
+    }
+    .dancers-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 14px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .dancers-row-back {
+      transform: scale(0.86);
+      opacity: 0.88;
+      margin-bottom: -10px;
+      z-index: 12;
+    }
+    .dancers-row-front {
+      transform: scale(1.0);
+      z-index: 22;
+    }
+
+    /* SLOT INDIVIDUAL */
+    .dancer-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      position: relative;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+    }
+    .dancer-slot.is-you {
+      transform: scale(1.18) translateY(-4px);
+      z-index: 30;
+    }
+
+    .avatar-wrapper {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* AURAS LIGERAS */
+    .dancer-aura {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+      z-index: 1;
+    }
+    .aura-level-1 .dancer-aura {
+      opacity: 0.85;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0.08) 60%, transparent 75%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      animation: aura-breathe 2s ease-in-out infinite alternate;
+    }
+    .aura-level-2 .dancer-aura {
+      opacity: 0.95;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.35) 0%, rgba(236, 72, 153, 0.12) 65%, transparent 80%);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.65), inset 0 0 10px rgba(236, 72, 153, 0.3);
+      border: 2px solid rgba(168, 85, 247, 0.75);
+      animation: aura-breathe 1.5s ease-in-out infinite alternate;
+    }
+    .aura-level-3 .dancer-aura {
+      opacity: 1;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.4) 0%, rgba(245, 158, 11, 0.15) 60%, transparent 80%);
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.8), 0 0 8px rgba(255, 255, 255, 0.8), inset 0 0 12px rgba(250, 204, 21, 0.4);
+      border: 2px solid rgba(250, 204, 21, 0.9);
+      animation: aura-breathe 1.1s ease-in-out infinite alternate;
+    }
+
+    .aura-sparks {
+      position: absolute;
+      inset: -14px;
+      pointer-events: none;
+      display: none;
+    }
+    .aura-level-2 .aura-sparks,
+    .aura-level-3 .aura-sparks {
+      display: block;
+    }
+    .aura-spark {
+      position: absolute;
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 6px currentColor;
+      animation: spark-orbit 2.4s linear infinite;
+    }
+    .aura-spark:nth-child(1) { top: 0%; left: 50%; color: var(--neon-yellow); animation-delay: 0s; }
+    .aura-spark:nth-child(2) { top: 50%; right: 0%; color: var(--neon-purple); animation-delay: 0.8s; }
+    .aura-spark:nth-child(3) { bottom: 0%; left: 30%; color: var(--neon-blue); animation-delay: 1.6s; }
+
+    @keyframes aura-breathe { 0% { transform: scale(0.96); filter: brightness(0.95); } 100% { transform: scale(1.06); filter: brightness(1.2); } }
+    @keyframes spark-orbit {
+      0% { transform: rotate(0deg) translateX(30px) rotate(0deg) scale(0.6); opacity: 0.2; }
+      50% { opacity: 1; transform: rotate(180deg) translateX(34px) rotate(-180deg) scale(1.2); }
+      100% { transform: rotate(360deg) translateX(30px) rotate(-360deg) scale(0.6); opacity: 0.2; }
+    }
+
+    .dancer-avatar {
+      position: relative;
+      z-index: 2;
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: filter 0.3s, transform 0.25s;
+    }
+    .dancer-avatar svg { width: 100%; height: 100%; }
+
+    /* ESTADO DETENIDO / EN ESPERA: TOTALMENTE QUIETOS (SIN MOVIMIENTO) */
+    .dancer-slot.idle .dancer-avatar {
+      animation: none !important;
+      transform: none !important;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    /* ESTADO BAILANDO: SE MUEVEN UN MOMENTO AL CONTESTAR CORRECTAMENTE */
+    .dancer-slot.dancing .dancer-avatar {
+      animation: dance-moment-burst 0.55s ease-in-out infinite;
+      filter: drop-shadow(0 0 16px var(--glow-color, #00d4ff));
+    }
+    @keyframes dance-moment-burst {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-16px) rotate(-8deg) scale(1.12); }
+      50% { transform: translateY(-3px) rotate(0deg) scale(1.02); }
+      75% { transform: translateY(-16px) rotate(8deg) scale(1.12); }
+    }
+
+    /* CON RACHA ELEVADA (streak >= 4): BAILE FESTIVO MÁS ENÉRGICO */
+    .dancer-slot.dancing.combo-high .dancer-avatar {
+      animation: dance-combo-burst 0.45s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px var(--glow-color, #ffd700));
+    }
+    @keyframes dance-combo-burst {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-20px) rotate(-12deg) scale(1.16); }
+      50% { transform: translateY(-5px) rotate(3deg) scale(1.04); }
+      75% { transform: translateY(-20px) rotate(12deg) scale(1.16); }
+    }
+
+    /* EFECTO ANILLO EXPANSIVO AL ACERTAR */
+    .dancer-slot.just-correct .avatar-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2.5px solid var(--glow-color, #22c55e);
+      box-shadow: 0 0 20px var(--glow-color, #22c55e);
+      animation: ring-expand 0.75s ease-out forwards;
+      z-index: 4;
+      pointer-events: none;
+    }
+    @keyframes ring-expand { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+
+    /* ESTADO INCORRECTO: SE VUELVEN GRISES Y DEJAN DE BAILAR */
+    .dancer-slot.is-gray .dancer-avatar,
+    .dancer-slot.is-wrong .dancer-avatar {
+      filter: grayscale(100%) brightness(0.62) contrast(0.85) drop-shadow(0 2px 4px rgba(0,0,0,0.7)) !important;
+      opacity: 0.72;
+      animation: avatar-gray-slump 0.5s ease-out forwards !important;
+      transform-origin: bottom center;
+    }
+    @keyframes avatar-gray-slump {
+      0% { transform: scale(1) translateY(0); }
+      25% { transform: scale(0.96) translateX(-5px) rotate(-4deg); }
+      50% { transform: scale(0.94) translateX(5px) rotate(4deg); }
+      75% { transform: scale(0.92) translateX(-2px); }
+      100% { transform: scale(0.9) translateY(5px) rotate(0deg); }
+    }
+
+    .dancer-slot.is-gray .dancer-name,
+    .dancer-slot.is-wrong .dancer-name {
+      color: #64748b !important;
+      text-shadow: none !important;
+    }
+    .dancer-slot.is-gray .dancer-progress-fill,
+    .dancer-slot.is-wrong .dancer-progress-fill {
+      background: #475569 !important;
+    }
+    .dancer-slot.is-gray .dancer-aura,
+    .dancer-slot.is-wrong .dancer-aura {
+      opacity: 0 !important;
+      box-shadow: none !important;
+    }
+    .dancer-slot.is-gray .streak-badge,
+    .dancer-slot.is-wrong .streak-badge {
+      display: none !important;
+    }
+
+    /* MARCADOR '❌' SOBRE EL AVATAR GRIS */
+    .dancer-slot.is-gray .avatar-wrapper::before,
+    .dancer-slot.is-wrong .avatar-wrapper::before {
+      content: '❌';
+      position: absolute;
+      top: -6px;
+      right: -2px;
+      font-size: 13px;
+      z-index: 10;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+      animation: wrong-badge-pop 0.35s ease-out;
+    }
+    @keyframes wrong-badge-pop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ESTADO DE DESCANSO */
+    .dancer-slot.resting { opacity: 0.92; }
+    .dancer-slot.resting .dancer-avatar {
+      animation: rest-float 2.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+    }
+    @keyframes rest-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
+    .dancer-slot.resting .avatar-wrapper::before {
+      content: '🛋️';
+      position: absolute;
+      bottom: -15px;
+      font-size: 22px;
+      z-index: 1;
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.6));
+      animation: couch-breathe 2.4s ease-in-out infinite;
+    }
+    @keyframes couch-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .resting-badge {
+      display: none;
+      position: absolute;
+      bottom: -4px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 8px;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      z-index: 10;
+    }
+    .dancer-slot.resting .resting-badge { display: block; }
+
+    /* INFO DEL BAILARÍN */
+    .dancer-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      z-index: 5;
+    }
+    .dancer-name {
+      font-weight: 800;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(0,0,0,0.9);
+      max-width: 58px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dancer-slot.is-you .dancer-name {
+      color: var(--neon-yellow) !important;
+      font-weight: 900;
+      font-size: 11px;
+    }
+
+    .dancer-progress-bar {
+      width: 44px;
+      height: 3px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .dancer-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-blue), var(--neon-green));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .streak-badge {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 900;
+      font-size: 10px;
+      white-space: nowrap;
+      padding: 1px 6px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      animation: pop-streak 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 30;
+    }
+    .streak-badge.streak-1 { background: rgba(56, 189, 248, 0.25); color: #38bdf8; border: 1px solid #38bdf8; }
+    .streak-badge.streak-2 { background: rgba(168, 85, 247, 0.3); color: #c084fc; border: 1px solid #c084fc; }
+    .streak-badge.streak-3 { background: rgba(250, 204, 21, 0.35); color: #facc15; border: 1px solid #facc15; }
+    @keyframes pop-streak { 0% { transform: translateX(-50%) scale(0); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+    /* PANEL INFERIOR DE INTERACCIÓN */
+    .interaction-panel {
+      position: relative;
+      z-index: 35;
+      background: linear-gradient(0deg, rgba(7, 7, 18, 0.98) 0%, rgba(12, 11, 26, 0.92) 80%, transparent 100%);
+      padding: 14px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .question-box {
+      width: 100%;
+      max-width: 680px;
+      text-align: center;
+    }
+    .question-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .q-step-indicator {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon-pink);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .aura-status-indicator {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .aura-status-indicator.active {
+      color: var(--neon-yellow);
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+    }
+
+    .question-text {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: #ffffff;
+      min-height: 30px;
+    }
+
+    .options-grid {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .option-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s, box-shadow 0.25s, filter 0.25s;
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+    }
+    .option-btn:active { transform: scale(0.96); }
+    .option-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+    .option-btn.opt-a { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+    .option-btn.opt-b { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+    .option-btn.opt-c { background: linear-gradient(135deg, #eab308 0%, #a16207 100%); }
+    .option-btn.opt-d { background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); }
+
+    .option-btn.correct {
+      box-shadow: 0 0 30px rgba(34, 197, 94, 0.9), inset 0 0 20px rgba(34, 197, 94, 0.4) !important;
+      animation: opt-glow 0.4s ease-out;
+    }
+    @keyframes opt-glow { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+    .option-btn.wrong {
+      filter: grayscale(0.8) brightness(0.35);
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+    .option-btn.disabled { pointer-events: none; opacity: 0.6; }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    /* TARJETA DE DESCANSO VIP LOUNGE */
+    .rest-card {
+      width: 100%;
+      max-width: 640px;
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.35) 0%, rgba(30, 27, 75, 0.6) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.6);
+      border-radius: 18px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.3);
+      animation: rest-card-appear 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes rest-card-appear {
+      0% { transform: scale(0.8) translateY(15px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .rest-card-title {
+      font-size: 22px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rest-card-desc { font-size: 13px; color: #cbd5e1; max-width: 520px; line-height: 1.4; }
+    .rest-now-playing {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rest-stats-grid { display: flex; gap: 16px; margin-top: 4px; }
+    .rest-stat-item {
+      background: rgba(0,0,0,0.3);
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .rest-stat-label { font-size: 9px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .rest-stat-val { font-size: 16px; color: #fff; font-weight: 900; }
+
+    /* OVERLAYS */
+    .feedback-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .feedback-text {
+      font-size: 40px;
+      font-weight: 900;
+      text-transform: uppercase;
+      animation: feedback-pop 0.55s ease-out forwards;
+      text-shadow: 0 0 35px currentColor;
+      text-align: center;
+    }
+    .feedback-text.correct-text { color: var(--neon-green); }
+    .feedback-text.wrong-text { color: #ef4444; }
+    .feedback-sub {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffd700;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+      margin-top: 6px;
+    }
+    @keyframes feedback-pop {
+      0% { transform: scale(0) rotate(-8deg); opacity: 0; }
+      50% { transform: scale(1.15) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .strobe-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      opacity: 0;
+    }
+    .strobe-flash.active { animation: strobe 0.15s ease-out; }
+    @keyframes strobe { 0% { opacity: 0.35; background: #fff; } 100% { opacity: 0; } }
+
+    @media (max-width: 900px) {
+      .dancers-row { gap: 8px; }
+      .dancer-avatar { width: 44px; height: 44px; }
+      .dancer-name { font-size: 8px; max-width: 44px; }
+      .avatar-wrapper { width: 46px; height: 46px; }
+      .music-layers-bar { display: none; }
+    }
+    @media (max-width: 640px) {
+      .dancers-row-back { display: none; }
+      .options-grid { grid-template-columns: 1fr; }
+      .live-tally { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="dance-stage" id="stage">
+  <!-- LUCES DE TECHO -->
+  <div class="spotlights">
+    <div class="spotlight spotlight-1" id="spot1"></div>
+    <div class="spotlight spotlight-2" id="spot2"></div>
+    <div class="spotlight spotlight-3" id="spot3"></div>
+  </div>
+  <div class="laser-container" id="laserContainer"></div>
+  <div class="particles-container" id="particles"></div>
+  <div class="strobe-flash" id="strobeFlash"></div>
+
+  <!-- BARRA SUPERIOR: TIEMPO TOTAL + MÚSICA ADAPTATIVA DINÁMICA -->
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="mode-badge">
+        <span>🕺</span>
+        <span>MODO DANCING</span>
+      </div>
+
+      <div class="live-tally">
+        <span class="tally-dancing">🪩 <b id="countDancing">20</b> bailando</span>
+        <span style="opacity:0.3">|</span>
+        <span class="tally-resting">🛋️ <b id="countResting">0</b> descansando</span>
+      </div>
+    </div>
+
+    <!-- MÚSICA ADAPTATIVA (BAILE) / MÚSICA CHILL (DESCANSO) -->
+    <div class="music-control-box music-active" id="musicBox">
+      <div class="music-equalizer">
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+        <div class="eq-bar"></div>
+      </div>
+      <button class="music-btn" id="musicToggleBtn" onclick="toggleAudioPlayback()">
+        <span id="musicBtnIcon">⏸️</span>
+        <span id="musicBtnText">MÚSICA: BASE (x0)</span>
+      </button>
+
+      <!-- CAPAS MUSICALES ACTIVAS -->
+      <div class="music-layers-bar" id="musicLayersBar">
+        <span class="layer-pill tier-base active" id="layerBase" title="Batería base">🥁 Base</span>
+        <span class="layer-pill tier-claps" id="layerClaps" title="Se activa con racha x2">+👏 Palmas</span>
+        <span class="layer-pill tier-synths" id="layerSynths" title="Se activa con racha x4">+🎹 Sintes</span>
+        <span class="layer-pill tier-lead" id="layerLead" title="Se activa con racha x6+">+🎸 Melodía</span>
+      </div>
+    </div>
+
+    <!-- TIEMPO TOTAL DE LA SESIÓN -->
+    <div class="session-timer-box">
+      <span class="timer-label">Tiempo Total</span>
+      <span class="timer-val" id="sessionTimerDisplay">2:30</span>
+    </div>
+
+    <div class="top-right">
+      <button class="end-session-btn" onclick="finishSessionNow()" title="Ver podio final">
+        Finalizar Sesión 🏁
+      </button>
+    </div>
+  </div>
+
+  <!-- ESCENARIO PRINCIPAL -->
+  <div class="stage-canvas">
+    <div class="disco-floor">
+      <div class="disco-grid" id="discoGrid"></div>
+    </div>
+
+    <div class="stage-headers">
+      <div class="area-sign area-dance">🪩 Pista de Baile (20 Jugadores)</div>
+      <div class="area-sign area-lounge">🛋️ Zona VIP Chill / Descanso</div>
+    </div>
+
+    <div class="dancers-stage-area">
+      <div class="dancers-row dancers-row-back" id="dancersRowBack"></div>
+      <div class="dancers-row dancers-row-front" id="dancersRowFront"></div>
+    </div>
+  </div>
+
+  <!-- PANEL INFERIOR DE INTERACCIÓN -->
+  <div class="interaction-panel" id="interactionPanel"></div>
+
+  <div class="feedback-overlay" id="feedbackOverlay" style="display:none;"></div>
+</div>
+
+<script>
+// 10 PREGUNTAS DE MATEMÁTICAS (AL PROPIO RITMO)
+var QUESTIONS = [
+  { text: '¿Cuánto es 7 x 8?', options: ['56', '48', '64', '54'], correct: 0 },
+  { text: '¿Cuál es la raíz cuadrada de 144?', options: ['14', '12', '11', '13'], correct: 1 },
+  { text: '¿Cuánto es 15 + 27?', options: ['41', '43', '42', '40'], correct: 2 },
+  { text: '¿Cuánto es 100 / 4?', options: ['20', '30', '24', '25'], correct: 3 },
+  { text: '¿Cuánto es 9² (nueve al cuadrado)?', options: ['81', '72', '91', '63'], correct: 0 },
+  { text: '¿Cuánto es 12 x 6?', options: ['68', '72', '74', '70'], correct: 1 },
+  { text: '¿Cuánto es 250 - 85?', options: ['175', '160', '165', '155'], correct: 2 },
+  { text: '¿Cuánto es 8 x 9?', options: ['72', '81', '64', '74'], correct: 0 },
+  { text: '¿Cuánto es 300 / 6?', options: ['60', '55', '45', '50'], correct: 3 },
+  { text: '¿Cuánto es 13 + 39?', options: ['50', '52', '54', '48'], correct: 1 }
+];
+var TOTAL_QUESTIONS = QUESTIONS.length;
+
+// 20 JUGADORES COMPLETOS
+var DANCERS = [
+  // Fila delantera (con 'TÚ' en el centro)
+  { id: 'sofia', name: 'SOFÍA', color: '#EC4899', bodyColor: '#F472B6', darkColor: '#DB2777', shape: 'ghost', eyes: 'happy', mouth: 'big-smile', isUser: false, row: 'front' },
+  { id: 'mateo', name: 'MATEO', color: '#22C55E', bodyColor: '#4ADE80', darkColor: '#16A34A', shape: 'dino', eyes: 'wink', mouth: 'silly-tongue', isUser: false, row: 'front' },
+  { id: 'diego', name: 'DIEGO', color: '#06B6D4', bodyColor: '#22D3EE', darkColor: '#0891B2', shape: 'bean', eyes: 'cool-shades', mouth: 'fangs', isUser: false, row: 'front' },
+  { id: 'camila', name: 'CAMILA', color: '#F43F5E', bodyColor: '#FB7185', darkColor: '#BE123C', shape: 'blob', eyes: 'sparkle', mouth: 'big-smile', isUser: false, row: 'front' },
+  { id: 'you', name: 'TÚ (Jugador)', color: '#8B5CF6', bodyColor: '#A78BFA', darkColor: '#6D28D9', shape: 'blob', eyes: 'sparkle', mouth: 'toothy-grin', isUser: true, row: 'front' },
+  { id: 'luna', name: 'LUNA', color: '#FACC15', bodyColor: '#FDE047', darkColor: '#D97706', shape: 'squircle', eyes: 'stars', mouth: 'cute-cat', isUser: false, row: 'front' },
+  { id: 'lucas', name: 'LUCAS', color: '#3B82F6', bodyColor: '#60A5FA', darkColor: '#1D4ED8', shape: 'ghost', eyes: 'cool-shades', mouth: 'toothy-grin', isUser: false, row: 'front' },
+  { id: 'valentina', name: 'VALENTINA', color: '#D946EF', bodyColor: '#E879F9', darkColor: '#A21CAF', shape: 'bean', eyes: 'happy', mouth: 'big-smile', isUser: false, row: 'front' },
+  { id: 'thiago', name: 'THIAGO', color: '#10B981', bodyColor: '#34D399', darkColor: '#047857', shape: 'dino', eyes: 'wink', mouth: 'toothy-grin', isUser: false, row: 'front' },
+  { id: 'isabella', name: 'ISABELLA', color: '#FB923C', bodyColor: '#FDBA74', darkColor: '#C2410C', shape: 'squircle', eyes: 'sparkle', mouth: 'cute-cat', isUser: false, row: 'front' },
+
+  // Fila trasera
+  { id: 'liam', name: 'LIAM', color: '#0284C7', bodyColor: '#38BDF8', darkColor: '#0369A1', shape: 'blob', eyes: 'cool-shades', mouth: 'fangs', isUser: false, row: 'back' },
+  { id: 'mia', name: 'MÍA', color: '#EC4899', bodyColor: '#F472B6', darkColor: '#BE185D', shape: 'ghost', eyes: 'stars', mouth: 'big-smile', isUser: false, row: 'back' },
+  { id: 'santiago', name: 'SANTIAGO', color: '#84CC16', bodyColor: '#A3E635', darkColor: '#4D7C0F', shape: 'dino', eyes: 'happy', mouth: 'silly-tongue', isUser: false, row: 'back' },
+  { id: 'emma', name: 'EMMA', color: '#A855F7', bodyColor: '#C084FC', darkColor: '#7E22CE', shape: 'squircle', eyes: 'sparkle', mouth: 'toothy-grin', isUser: false, row: 'back' },
+  { id: 'benjamin', name: 'BENJAMÍN', color: '#F59E0B', bodyColor: '#FBBF24', darkColor: '#B45309', shape: 'bean', eyes: 'wink', mouth: 'big-smile', isUser: false, row: 'back' },
+  { id: 'lucia', name: 'LUCÍA', color: '#14B8A6', bodyColor: '#2DD4BF', darkColor: '#0F766E', shape: 'ghost', eyes: 'cute-cat', mouth: 'cute-cat', isUser: false, row: 'back' },
+  { id: 'gabriel', name: 'GABRIEL', color: '#6366F1', bodyColor: '#818CF8', darkColor: '#4338CA', shape: 'blob', eyes: 'cool-shades', mouth: 'toothy-grin', isUser: false, row: 'back' },
+  { id: 'martina', name: 'MARTINA', color: '#E11D48', bodyColor: '#FB7185', darkColor: '#9F1239', shape: 'squircle', eyes: 'stars', mouth: 'big-smile', isUser: false, row: 'back' },
+  { id: 'julian', name: 'JULIÁN', color: '#059669', bodyColor: '#10B981', darkColor: '#065F46', shape: 'dino', eyes: 'wink', mouth: 'fangs', isUser: false, row: 'back' },
+  { id: 'valeria', name: 'VALERIA', color: '#C026D3', bodyColor: '#E879F9', darkColor: '#86198F', shape: 'bean', eyes: 'sparkle', mouth: 'silly-tongue', isUser: false, row: 'back' }
+];
+
+var dancerStates = DANCERS.map(function() {
+  return {
+    progress: 0,
+    streak: 0,
+    score: 0,
+    isDancing: false, // Solo bailan cuando contestan correctamente
+    isGray: false,    // Si contestan mal se vuelven grises
+    isResting: false,
+    danceTimer: null,
+    finishTime: null
+  };
+});
+
+var USER_INDEX = 4;
+var currentUserQ = 0;
+var isLocked = false;
+var sessionSecondsRemaining = 150;
+var sessionInterval = null;
+var sessionStartTime = Date.now();
+
+// ====================================================================
+// MOTORES DE AUDIO: BAILE DISCO (126 BPM) Y DESCANSO LO-FI (76 BPM)
+// ====================================================================
+var audioCtx = null;
+var isMusicPlaying = false;
+var isRestMusicPlaying = false;
+var musicInterval = null;
+var restMusicInterval = null;
+var currentStep = 0;
+var restCurrentStep = 0;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTone(freq, duration, type, gainLevel, startTime) {
+  if (!audioCtx) return;
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, startTime || audioCtx.currentTime);
+  gain.gain.setValueAtTime(gainLevel || 0.15, startTime || audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, (startTime || audioCtx.currentTime) + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime || audioCtx.currentTime);
+  osc.stop((startTime || audioCtx.currentTime) + duration);
+}
+
+function playKick(time, isMaxTier) {
+  if (!audioCtx) return;
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  var startFreq = isMaxTier ? 160 : 130;
+  osc.frequency.setValueAtTime(startFreq, time);
+  osc.frequency.exponentialRampToValueAtTime(32, time + 0.13);
+  gain.gain.setValueAtTime(isMaxTier ? 0.55 : 0.4, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.16);
+}
+
+function playSnare(time) {
+  if (!audioCtx) return;
+  var osc = audioCtx.createOscillator();
+  var oscGain = audioCtx.createGain();
+  osc.frequency.setValueAtTime(200, time);
+  oscGain.gain.setValueAtTime(0.22, time);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+  osc.connect(oscGain);
+  oscGain.connect(audioCtx.destination);
+  osc.start(time);
+  osc.stop(time + 0.14);
+
+  var bufferSize = audioCtx.sampleRate * 0.13;
+  var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+  var noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  var noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.28, time);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+  noise.connect(noiseGain);
+  noiseGain.connect(audioCtx.destination);
+  noise.start(time);
+}
+
+function playHiHat(time, isOpen) {
+  if (!audioCtx) return;
+  var dur = isOpen ? 0.14 : 0.035;
+  var bufferSize = audioCtx.sampleRate * dur;
+  var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+  var noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  var filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 7000;
+
+  var gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(isOpen ? 0.16 : 0.07, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(time);
+}
+
+function playCrashCymbal(time) {
+  if (!audioCtx) return;
+  var dur = 0.6;
+  var bufferSize = audioCtx.sampleRate * dur;
+  var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+  var noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  var filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 5000;
+
+  var gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.25, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start(time);
+}
+
+function playVinylScratch() {
+  initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(650, now);
+  osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+
+  gain.gain.setValueAtTime(0.35, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.36);
+
+  var bufferSize = audioCtx.sampleRate * 0.35;
+  var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < bufferSize; i++) { data[i] = (Math.random() * 2 - 1) * Math.sin(i / 100); }
+  var noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  var nGain = audioCtx.createGain();
+  nGain.gain.setValueAtTime(0.4, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+  noise.connect(nGain);
+  nGain.connect(audioCtx.destination);
+  noise.start(now);
+}
+
+// ARREGLO DISCO DANCING (126 BPM)
+var BASS_BASE = [110, 0, 0, 0, 110, 0, 0, 0, 110, 0, 0, 0, 110, 0, 0, 0];
+var BASS_FUNK = [110, 0, 220, 0, 146.8, 0, 130.8, 0, 110, 0, 220, 0, 164.8, 0, 146.8, 130.8];
+var SYNTH_CHORDS = [
+  [440, 523.25, 659.25], // Am
+  [349.23, 440, 523.25], // F
+  [261.63, 329.63, 392], // C
+  [392, 493.88, 587.33]  // G
+];
+var LEAD_NOTES = [
+  659.25, 783.99, 880.00, 1046.50,
+  880.00, 783.99, 659.25, 587.33,
+  659.25, 880.00, 1046.50, 1174.66,
+  1318.51, 1174.66, 1046.50, 880.00
+];
+
+function getMusicTier() {
+  var streak = dancerStates[USER_INDEX].streak;
+  if (streak >= 6) return 3;
+  if (streak >= 4) return 2;
+  if (streak >= 2) return 1;
+  return 0;
+}
+
+function updateMusicTierUI() {
+  if (isRestMusicPlaying) return; // Si está descansando, la UI se maneja en startRestMusic
+
+  var tier = getMusicTier();
+  var pBase = document.getElementById('layerBase');
+  var pClaps = document.getElementById('layerClaps');
+  var pSynths = document.getElementById('layerSynths');
+  var pLead = document.getElementById('layerLead');
+  var box = document.getElementById('musicBox');
+
+  if (pBase) pBase.className = 'layer-pill tier-base active';
+  if (pClaps) pClaps.className = 'layer-pill tier-claps ' + (tier >= 1 ? 'active' : '');
+  if (pSynths) pSynths.className = 'layer-pill tier-synths ' + (tier >= 2 ? 'active' : '');
+  if (pLead) pLead.className = 'layer-pill tier-lead ' + (tier >= 3 ? 'active' : '');
+
+  if (box) {
+    box.classList.remove('tier-3', 'music-chill');
+    if (tier >= 3) box.classList.add('tier-3');
+  }
+
+  var btnText = document.getElementById('musicBtnText');
+  var btnIcon = document.getElementById('musicBtnIcon');
+  if (btnIcon) btnIcon.textContent = isMusicPlaying ? '⏸️' : '▶️';
+  if (btnText && isMusicPlaying) {
+    if (tier === 3) btnText.textContent = 'MÚSICA: ¡FIESTA MAX! 🔥';
+    else if (tier === 2) btnText.textContent = 'MÚSICA: +SINTES (x4) ✨';
+    else if (tier === 1) btnText.textContent = 'MÚSICA: +PALMAS (x2) 👏';
+    else btnText.textContent = 'MÚSICA: BASE (x0) 🥁';
+  }
+}
+
+// PASO DE MÚSICA DISCO (DURANTE EL EXAMEN)
+function triggerMusicStep() {
+  if (!isMusicPlaying || !audioCtx) return;
+  var now = audioCtx.currentTime;
+  var tier = getMusicTier();
+
+  if (currentStep % 4 === 0) playKick(now, tier === 3);
+  playHiHat(now, false);
+
+  var bassArray = (tier >= 1) ? BASS_FUNK : BASS_BASE;
+  var bassFreq = bassArray[currentStep % 16];
+  if (bassFreq > 0) playTone(bassFreq, 0.09, 'sawtooth', tier >= 2 ? 0.22 : 0.16, now);
+
+  if (tier >= 1) {
+    if (currentStep % 8 === 4) playSnare(now);
+    if (currentStep % 4 === 2) playHiHat(now, true);
+  }
+
+  if (tier >= 2) {
+    if (currentStep % 4 === 2) {
+      var chord = SYNTH_CHORDS[Math.floor(currentStep / 4) % 4];
+      chord.forEach(function(freq) {
+        playTone(freq, 0.15, 'sawtooth', 0.08, now);
+        playTone(freq * 0.5, 0.15, 'triangle', 0.06, now);
+      });
+    }
+  }
+
+  if (tier >= 3) {
+    if (currentStep === 0) playCrashCymbal(now);
+    var leadFreq = LEAD_NOTES[currentStep % 16];
+    if (leadFreq > 0) playTone(leadFreq, 0.11, 'square', 0.12, now);
+  }
+
+  currentStep = (currentStep + 1) % 16;
+}
+
+// ====================================================================
+// MÚSICA DE DESCANSO LO-FI CHILL (CUANDO COMPLETA EL QUIZ)
+// ====================================================================
+var CHILL_CHORDS = [
+  [174.61, 220.00, 261.63, 329.63], // Fmaj7
+  [164.81, 196.00, 246.94, 293.66], // Em7
+  [146.83, 174.61, 220.00, 261.63], // Dm7
+  [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+];
+var CHILL_BASS = [87.31, 82.41, 73.42, 65.41];
+var CHILL_BELLS = [523.25, 659.25, 783.99, 1046.50, 880.00, 659.25, 523.25, 392.00];
+
+function triggerRestMusicStep() {
+  if (!isRestMusicPlaying || !audioCtx) return;
+  var now = audioCtx.currentTime;
+  var chordIdx = Math.floor(restCurrentStep / 8) % 4;
+  var subStep = restCurrentStep % 8;
+
+  // Acorde Rhodes Lo-Fi cálido y suave
+  if (subStep === 0 || subStep === 4) {
+    var chord = CHILL_CHORDS[chordIdx];
+    chord.forEach(function(freq, fi) {
+      var osc = audioCtx.createOscillator();
+      var filter = audioCtx.createBiquadFilter();
+      var gain = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + fi * 0.02);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(650, now);
+      filter.frequency.exponentialRampToValueAtTime(280, now + 1.2);
+
+      gain.gain.setValueAtTime(0.075, now + fi * 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now + fi * 0.02);
+      osc.stop(now + 1.4);
+    });
+  }
+
+  // Sub-bajo redondo
+  if (subStep === 0) {
+    playTone(CHILL_BASS[chordIdx], 1.2, 'sine', 0.22, now);
+  }
+
+  // Bombo Lo-Fi suave
+  if (subStep === 0 || subStep === 5) {
+    var kOsc = audioCtx.createOscillator();
+    var kGain = audioCtx.createGain();
+    kOsc.frequency.setValueAtTime(85, now);
+    kOsc.frequency.exponentialRampToValueAtTime(28, now + 0.16);
+    kGain.gain.setValueAtTime(0.22, now);
+    kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    kOsc.connect(kGain);
+    kGain.connect(audioCtx.destination);
+    kOsc.start(now);
+    kOsc.stop(now + 0.2);
+  }
+
+  // Escobilla / chasquido suave
+  if (subStep === 4) {
+    playHiHat(now, true);
+  }
+
+  // Campanillas etéreas de fondo
+  if (subStep % 2 === 1 && Math.random() < 0.5) {
+    var bellNote = CHILL_BELLS[Math.floor(Math.random() * CHILL_BELLS.length)];
+    playTone(bellNote, 0.7, 'sine', 0.045, now);
+  }
+
+  restCurrentStep = (restCurrentStep + 1) % 32;
+}
+
+// INICIAR MÚSICA DISCO (BAILE)
+function startDiscoMusic() {
+  stopRestMusic();
+  if (isMusicPlaying) return;
+  initAudio();
+  isMusicPlaying = true;
+  var box = document.getElementById('musicBox');
+  var btnIcon = document.getElementById('musicBtnIcon');
+  if (box) {
+    box.classList.remove('music-chill');
+    box.classList.add('music-active');
+  }
+  if (btnIcon) btnIcon.textContent = '⏸️';
+  updateMusicTierUI();
+  currentStep = 0;
+  if (musicInterval) clearInterval(musicInterval);
+  musicInterval = setInterval(triggerMusicStep, 119); // 126 BPM
+}
+
+function stopDiscoMusic() {
+  isMusicPlaying = false;
+  var box = document.getElementById('musicBox');
+  var btnIcon = document.getElementById('musicBtnIcon');
+  if (box) box.classList.remove('music-active');
+  if (btnIcon) btnIcon.textContent = '▶️';
+  if (musicInterval) {
+    clearInterval(musicInterval);
+    musicInterval = null;
+  }
+}
+
+// INICIAR MÚSICA DE DESCANSO (CHILL LOUNGE)
+function startRestMusic() {
+  stopDiscoMusic(); // Detiene la música de baile
+  if (isRestMusicPlaying) return;
+  initAudio();
+  isRestMusicPlaying = true;
+  restCurrentStep = 0;
+
+  var box = document.getElementById('musicBox');
+  var btnText = document.getElementById('musicBtnText');
+  var btnIcon = document.getElementById('musicBtnIcon');
+  var btn = document.getElementById('musicToggleBtn');
+  var layersBar = document.getElementById('musicLayersBar');
+
+  if (box) {
+    box.classList.remove('music-active', 'tier-3');
+    box.classList.add('music-chill');
+  }
+  if (btn) btn.className = 'music-btn chill-btn';
+  if (btnIcon) btnIcon.textContent = '☕';
+  if (btnText) btnText.textContent = 'MÚSICA: VIP CHILL LOUNGE';
+
+  if (layersBar) {
+    layersBar.innerHTML = '<span class="layer-pill active" style="background:rgba(56,189,248,0.25);color:#38bdf8;border-color:#38bdf8;">🛋️ Modo Descanso</span><span class="layer-pill active" style="background:rgba(167,139,250,0.25);color:#c084fc;border-color:#c084fc;">☕ Lo-Fi Chill Beats</span>';
+  }
+
+  if (restMusicInterval) clearInterval(restMusicInterval);
+  // 76 BPM = ~197ms por semicorchea
+  restMusicInterval = setInterval(triggerRestMusicStep, 197);
+}
+
+function stopRestMusic() {
+  isRestMusicPlaying = false;
+  var box = document.getElementById('musicBox');
+  if (box) box.classList.remove('music-chill');
+  if (restMusicInterval) {
+    clearInterval(restMusicInterval);
+    restMusicInterval = null;
+  }
+}
+
+// BOTÓN GENERAL DE TOGGLE MÚSICA
+function toggleAudioPlayback() {
+  var userSt = dancerStates[USER_INDEX];
+  if (userSt.isResting) {
+    if (isRestMusicPlaying) {
+      stopRestMusic();
+      document.getElementById('musicBtnIcon').textContent = '▶️';
+      document.getElementById('musicBtnText').textContent = 'MÚSICA PAUSADA';
+    } else {
+      startRestMusic();
+    }
+  } else {
+    if (isMusicPlaying) {
+      stopDiscoMusic();
+      document.getElementById('musicBtnText').textContent = 'MÚSICA PAUSADA';
+    } else {
+      startDiscoMusic();
+    }
+  }
+}
+
+// INICIAR AUTOMÁTICAMENTE LA MÚSICA AL INICIAR EL EXAMEN
+function autoStartMusicOnExam() {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'running') {
+    startDiscoMusic();
+  } else {
+    // Si el navegador bloquea el autoplay antes de la primera interacción del usuario:
+    var onFirstGesture = function() {
+      initAudio();
+      startDiscoMusic();
+      ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function(ev) {
+        window.removeEventListener(ev, onFirstGesture);
+      });
+    };
+    ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function(ev) {
+      window.addEventListener(ev, onFirstGesture, { once: true });
+    });
+  }
+}
+
+// SONIDOS DE RESPUESTA
+function playSfx(type) {
+  initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  if (type === 'correct') {
+    playTone(523.25, 0.12, 'sine', 0.25, now);
+    playTone(659.25, 0.12, 'sine', 0.25, now + 0.08);
+    playTone(783.99, 0.18, 'sine', 0.25, now + 0.16);
+    playTone(1046.50, 0.25, 'triangle', 0.3, now + 0.24);
+  } else {
+    playTone(280, 0.15, 'sawtooth', 0.2, now);
+    playTone(220, 0.25, 'sawtooth', 0.2, now + 0.12);
+  }
+}
+
+// --- CONSTRUCCIÓN DEL ESCENARIO ---
+function init() {
+  buildDiscoFloor();
+  renderAllDancers();
+  renderQuestionUI(0);
+  startSessionTimer();
+  startDiscoAnimation();
+  startOtherPlayersSimulation();
+
+  // INICIO AUTOMÁTICO DE MÚSICA AL EMPEZAR EL EXAMEN
+  autoStartMusicOnExam();
+}
+
+function buildDiscoFloor() {
+  var grid = document.getElementById('discoGrid');
+  grid.innerHTML = '';
+  for (var i = 0; i < 96; i++) {
+    var t = document.createElement('div');
+    t.className = 'disco-tile';
+    grid.appendChild(t);
+  }
+}
+
+// AVATARES SVG
+function makeAvatarSVG(d) {
+  var lc = d.bodyColor, dc = d.darkColor, bp = '';
+  if (d.shape === 'blob') bp = '<path d="M 24 94 C 10 94 10 65 24 50 C 34 35 44 22 60 22 C 76 22 86 35 96 50 C 110 65 110 94 96 94 C 82 102 38 102 24 94 Z" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+  else if (d.shape === 'ghost') bp = '<path d="M 24 60 C 24 24 96 24 96 60 L 96 88 Q 86 82 78 92 Q 70 100 60 90 Q 50 82 42 92 Q 34 100 24 88 Z" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+  else if (d.shape === 'bean') bp = '<rect x="25" y="22" width="70" height="78" rx="35" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+  else if (d.shape === 'squircle') bp = '<rect x="22" y="24" width="76" height="76" rx="24" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+  else if (d.shape === 'dino') bp = '<rect x="24" y="24" width="72" height="76" rx="32" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+  else bp = '<circle cx="60" cy="60" r="40" fill="'+lc+'" stroke="'+dc+'" stroke-width="3.5"/>';
+
+  var em = '';
+  if (d.eyes === 'sparkle') em = '<circle cx="44" cy="52" r="10.5" fill="#FFF" stroke="#0F172A" stroke-width="2.5"/><circle cx="44" cy="52" r="7" fill="#0F172A"/><circle cx="42" cy="49" r="2.8" fill="#FFF"/><circle cx="76" cy="52" r="10.5" fill="#FFF" stroke="#0F172A" stroke-width="2.5"/><circle cx="76" cy="52" r="7" fill="#0F172A"/><circle cx="74" cy="49" r="2.8" fill="#FFF"/>';
+  else if (d.eyes === 'happy') em = '<g stroke="#0F172A" stroke-width="4" stroke-linecap="round" fill="none"><path d="M 37 54 Q 45 42 53 54"/><path d="M 67 54 Q 75 42 83 54"/></g>';
+  else if (d.eyes === 'cool-shades') em = '<rect x="32" y="44" width="24" height="14" rx="4" fill="#1E293B" stroke="#0F172A" stroke-width="2"/><rect x="64" y="44" width="24" height="14" rx="4" fill="#1E293B" stroke="#0F172A" stroke-width="2"/><line x1="56" y1="50" x2="64" y2="50" stroke="#0F172A" stroke-width="3"/>';
+  else if (d.eyes === 'stars') em = '<circle cx="44" cy="52" r="10.5" fill="#FFF" stroke="#0F172A" stroke-width="2.5"/><polygon points="44,46 46,50 50,51 47,54 48,58 44,55 40,58 41,54 38,51 42,50" fill="#FACC15"/><circle cx="76" cy="52" r="10.5" fill="#FFF" stroke="#0F172A" stroke-width="2.5"/><polygon points="76,46 78,50 82,51 79,54 80,58 76,55 72,58 73,54 70,51 74,50" fill="#FACC15"/>';
+  else if (d.eyes === 'wink') em = '<circle cx="44" cy="52" r="10.5" fill="#FFF" stroke="#0F172A" stroke-width="2.5"/><circle cx="44" cy="52" r="7" fill="#0F172A"/><circle cx="42" cy="49" r="2.8" fill="#FFF"/><path d="M 67 52 Q 75 44 83 52" stroke="#0F172A" stroke-width="4" stroke-linecap="round" fill="none"/>';
+  else em = '<circle cx="44" cy="52" r="8" fill="#FFF" stroke="#0F172A" stroke-width="2"/><circle cx="44" cy="52" r="5" fill="#0F172A"/><circle cx="76" cy="52" r="8" fill="#FFF" stroke="#0F172A" stroke-width="2"/><circle cx="76" cy="52" r="5" fill="#0F172A"/>';
+
+  var mm = '';
+  if (d.mouth === 'toothy-grin') mm = '<path d="M 44 68 Q 60 84 76 68 Q 60 74 44 68 Z" fill="#450A0A" stroke="#0F172A" stroke-width="2.5"/><rect x="52" y="69" width="5" height="4.5" rx="1.5" fill="#FFF"/><rect x="63" y="69" width="5" height="4.5" rx="1.5" fill="#FFF"/>';
+  else if (d.mouth === 'big-smile') mm = '<path d="M 44 68 Q 60 86 76 68 Z" fill="#450A0A" stroke="#0F172A" stroke-width="2.5"/><path d="M 50 78 Q 60 72 70 78 Q 60 84 50 78 Z" fill="#F43F5E"/>';
+  else if (d.mouth === 'fangs') mm = '<path d="M 46 72 Q 60 82 74 72 Q 60 75 46 72 Z" fill="#450A0A" stroke="#0F172A" stroke-width="2.5"/><polygon points="50,75 52,69 54,75" fill="#FFF"/><polygon points="66,75 68,69 70,75" fill="#FFF"/>';
+  else if (d.mouth === 'cute-cat') mm = '<path d="M 48 70 Q 54 75 60 71 Q 66 75 72 70" stroke="#0F172A" stroke-width="3" stroke-linecap="round" fill="none"/>';
+  else if (d.mouth === 'silly-tongue') mm = '<path d="M 45 68 Q 60 80 75 68 Z" fill="#450A0A" stroke="#0F172A" stroke-width="2.5"/><path d="M 58 73 C 58 73, 62 84, 68 84 C 74 84, 74 76, 70 71 Z" fill="#FB7185" stroke="#E11D48" stroke-width="1.5"/>';
+  else mm = '<path d="M 44 68 Q 60 80 76 68" stroke="#0F172A" stroke-width="3" stroke-linecap="round" fill="none"/>';
+
+  var bl = '<ellipse cx="32" cy="66" rx="6" ry="3.5" fill="#FF477E" opacity="0.35"/><ellipse cx="88" cy="66" rx="6" ry="3.5" fill="#FF477E" opacity="0.35"/>';
+  var gl = '<path d="M 38 28 C 45 25 75 25 82 28 C 76 34 44 34 38 28 Z" fill="#FFF" opacity="0.3"/>';
+  var sh = '<ellipse cx="60" cy="106" rx="36" ry="7" fill="#000" opacity="0.25"/>';
+
+  return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">'+sh+bp+gl+bl+em+mm+'</svg>';
+}
+
+// RENDERIZAR LOS 20 BAILARINES EN LAS 2 FILAS
+function renderAllDancers() {
+  var frontContainer = document.getElementById('dancersRowFront');
+  var backContainer = document.getElementById('dancersRowBack');
+  frontContainer.innerHTML = '';
+  backContainer.innerHTML = '';
+
+  DANCERS.forEach(function(d, i) {
+    var st = dancerStates[i];
+    var slot = document.createElement('div');
+    slot.className = 'dancer-slot ' + (st.isResting ? 'resting' : 'idle') + (d.isUser ? ' is-you' : '');
+    slot.id = 'dancer-slot-' + i;
+
+    var progressPercent = Math.round((st.progress / TOTAL_QUESTIONS) * 100);
+
+    var h = '';
+    h += '<div class="avatar-wrapper">';
+    h += '  <div class="dancer-aura"></div>';
+    h += '  <div class="aura-sparks"><div class="aura-spark"></div><div class="aura-spark"></div><div class="aura-spark"></div></div>';
+    h += '  <div class="dancer-avatar" style="--glow-color:'+d.color+'">' + makeAvatarSVG(d) + '</div>';
+    h += '  <div class="resting-badge">💤 Relax</div>';
+    h += '</div>';
+
+    h += '<div class="dancer-info">';
+    h += '  <div class="dancer-name" style="color:'+d.bodyColor+'">' + d.name + '</div>';
+    h += '  <div class="dancer-progress-bar"><div class="dancer-progress-fill" style="width:'+progressPercent+'%"></div></div>';
+    h += '</div>';
+
+    slot.innerHTML = h;
+
+    if (d.row === 'front') {
+      frontContainer.appendChild(slot);
+    } else {
+      backContainer.appendChild(slot);
+    }
+  });
+
+  updateTallyDisplays();
+}
+
+function updateDancerVisualState(idx) {
+  var d = DANCERS[idx];
+  var st = dancerStates[idx];
+  var slot = document.getElementById('dancer-slot-' + idx);
+  if (!slot) return;
+
+  // Limpiar clases de estado
+  slot.classList.remove('idle', 'dancing', 'combo-high', 'is-gray', 'is-wrong', 'resting', 'aura-level-1', 'aura-level-2', 'aura-level-3');
+
+  if (st.isResting) {
+    slot.classList.add('resting');
+  } else if (st.isGray) {
+    // Si contestó mal: se vuelve gris y deja de bailar
+    slot.classList.add('is-gray');
+  } else if (st.isDancing) {
+    // Si contestó bien: baila alegremente!
+    slot.classList.add('dancing');
+    if (st.streak >= 4) slot.classList.add('combo-high');
+    if (st.streak >= 6) slot.classList.add('aura-level-3');
+    else if (st.streak >= 4) slot.classList.add('aura-level-2');
+    else if (st.streak >= 2) slot.classList.add('aura-level-1');
+  } else {
+    // En espera inicial: de pie, sin bailar
+    slot.classList.add('idle');
+  }
+
+  var fill = slot.querySelector('.dancer-progress-fill');
+  if (fill) fill.style.width = Math.round((st.progress / TOTAL_QUESTIONS) * 100) + '%';
+
+  var oldBadge = slot.querySelector('.streak-badge');
+  if (oldBadge) oldBadge.remove();
+
+  if (st.streak >= 2 && !st.isResting && !st.isGray) {
+    var sLvl = st.streak >= 6 ? 'streak-3' : st.streak >= 4 ? 'streak-2' : 'streak-1';
+    var sIcon = st.streak >= 6 ? '🔥 x' : st.streak >= 4 ? '✨ x' : '⚡ x';
+    var badge = document.createElement('div');
+    badge.className = 'streak-badge ' + sLvl;
+    badge.innerHTML = sIcon + st.streak;
+    slot.prepend(badge);
+  }
+}
+function updateDancerAura(idx) { updateDancerVisualState(idx); }
+
+function updateTallyDisplays() {
+  var restingCount = dancerStates.filter(function(s) { return s.isResting; }).length;
+  var dancingCount = DANCERS.length - restingCount;
+  var cd = document.getElementById('countDancing');
+  var cr = document.getElementById('countResting');
+  if (cd) cd.textContent = dancingCount;
+  if (cr) cr.textContent = restingCount + ' / 20';
+}
+
+function renderQuestionUI(qIdx) {
+  var panel = document.getElementById('interactionPanel');
+  if (qIdx >= TOTAL_QUESTIONS) {
+    showUserRestingCard();
+    return;
+  }
+
+  currentUserQ = qIdx;
+  isLocked = false;
+  var q = QUESTIONS[qIdx];
+  var userState = dancerStates[USER_INDEX];
+
+  var auraText = 'Música: Nivel 0 (Ritmo Base)';
+  var auraClass = '';
+  if (userState.streak >= 6) { auraText = '🔥 MÚSICA MAX: ¡FIESTA TOTAL! (Racha x' + userState.streak + ')'; auraClass = 'active'; }
+  else if (userState.streak >= 4) { auraText = '✨ MÚSICA NIVEL 2: +Sintetizadores (Racha x' + userState.streak + ')'; auraClass = 'active'; }
+  else if (userState.streak >= 2) { auraText = '⚡ MÚSICA NIVEL 1: +Palmas (Racha x' + userState.streak + ')'; auraClass = 'active'; }
+
+  var labels = ['A', 'B', 'C', 'D'];
+  var optClasses = ['opt-a', 'opt-b', 'opt-c', 'opt-d'];
+
+  var h = '';
+  h += '<div class="question-box">';
+  h += '  <div class="question-status-row">';
+  h += '    <span class="q-step-indicator">PREGUNTA ' + (qIdx + 1) + ' DE ' + TOTAL_QUESTIONS + '</span>';
+  h += '    <span class="aura-status-indicator ' + auraClass + '">' + auraText + '</span>';
+  h += '  </div>';
+  h += '  <h2 class="question-text">' + q.text + '</h2>';
+  h += '</div>';
+
+  h += '<div class="options-grid" id="optionsGrid">';
+  q.options.forEach(function(opt, oi) {
+    h += '<button class="option-btn ' + optClasses[oi] + '" onclick="handleUserAnswer(' + oi + ')">';
+    h += '  <span class="option-letter">' + labels[oi] + '</span>';
+    h += '  <span>' + opt + '</span>';
+    h += '</button>';
+  });
+  h += '</div>';
+
+  panel.innerHTML = h;
+}
+
+function handleUserAnswer(optIdx) {
+  if (isLocked) return;
+  isLocked = true;
+
+  var q = QUESTIONS[currentUserQ];
+  var isCorrect = (optIdx === q.correct);
+  var buttons = document.querySelectorAll('.option-btn');
+  var userSt = dancerStates[USER_INDEX];
+  var userSlot = document.getElementById('dancer-slot-' + USER_INDEX);
+
+  if (isCorrect) {
+    playSfx('correct');
+    userSt.progress++;
+    userSt.streak++;
+    userSt.score += Math.round(100 * (1 + userSt.streak * 0.15));
+    userSt.isDancing = true; // Solo bailan al contestar correctamente
+    userSt.isGray = false;   // Recupera sus colores si estaba gris
+
+    buttons[optIdx].classList.add('correct');
+    buttons.forEach(function(b, i) { if (i !== optIdx) b.classList.add('disabled'); });
+
+    if (userSlot) {
+      userSlot.classList.add('just-correct');
+      setTimeout(function() { userSlot.classList.remove('just-correct'); }, 750);
+    }
+    triggerDiscoLightShow();
+
+    var subMsg = '';
+    if (userSt.streak === 2) subMsg = '¡NIVEL 1 DESBLOQUEADO: +PALMAS! 👏';
+    else if (userSt.streak === 4) subMsg = '¡NIVEL 2 DESBLOQUEADO: +SINTES! 🎹';
+    else if (userSt.streak === 6) subMsg = '¡NIVEL MÁXIMO: ¡MELODÍA Y FIESTA! 🔥';
+    showFeedbackText('¡CORRECTO! 🕺', true, subMsg);
+
+    updateDancerVisualState(USER_INDEX);
+    updateMusicTierUI();
+    updateTallyDisplays();
+
+    // SE MUEVEN UN MOMENTO AL RESPONDER BIEN (1.8s) Y LUEGO SE DETIENEN HASTA VOLVER A CONTESTAR BIEN
+    clearTimeout(userSt.danceTimer);
+    userSt.danceTimer = setTimeout(function() {
+      if (!userSt.isResting) {
+        userSt.isDancing = false;
+        updateDancerVisualState(USER_INDEX);
+      }
+    }, 1800);
+
+    var willRest = (userSt.progress >= TOTAL_QUESTIONS);
+
+    setTimeout(function() {
+      if (willRest) {
+        clearTimeout(userSt.danceTimer);
+        userSt.isResting = true;
+        userSt.isDancing = false;
+        userSt.finishTime = Date.now();
+        updateDancerVisualState(USER_INDEX);
+        updateTallyDisplays();
+        showUserRestingCard();
+        startRestMusic();
+        checkIfAllResting();
+      } else {
+        renderQuestionUI(currentUserQ + 1);
+      }
+    }, 1200);
+
+  } else {
+    // CONTESTÓ MAL: SE VUELVE GRIS Y DEJA DE BAILAR
+    playVinylScratch();
+    userSt.streak = 0;
+    userSt.isDancing = false;
+    userSt.isGray = true; // SE VUELVE GRIS
+    clearTimeout(userSt.danceTimer);
+    buttons[optIdx].classList.add('wrong');
+
+    showFeedbackText('¡FALLASTE! (Te volviste gris) ❌', false, '⚡ Acierta la siguiente para recuperar tus colores y moverte');
+
+    updateDancerVisualState(USER_INDEX);
+    updateMusicTierUI();
+
+    setTimeout(function() {
+      buttons[q.correct].classList.add('correct');
+      buttons.forEach(function(b, i) { if (i !== q.correct && i !== optIdx) b.classList.add('disabled'); });
+    }, 450);
+
+    setTimeout(function() {
+      renderQuestionUI(currentUserQ + 1);
+    }, 1600);
+  }
+}
+
+function showUserRestingCard() {
+  var panel = document.getElementById('interactionPanel');
+  var userSt = dancerStates[USER_INDEX];
+  var elapsedSec = Math.round((Date.now() - sessionStartTime) / 1000);
+  var min = Math.floor(elapsedSec / 60);
+  var sec = elapsedSec % 60;
+  var timeStr = min + ':' + (sec < 10 ? '0' : '') + sec;
+
+  var h = '';
+  h += '<div class="rest-card">';
+  h += '  <div class="rest-card-title"><span>🛋️</span> ¡Quiz Completado! Pasaste a Descansar</div>';
+  h += '  <div class="rest-now-playing"><span>☕</span> Sonando música relajante VIP Lounge</div>';
+  h += '  <p class="rest-card-desc">';
+  h += '    ¡Excelente fiesta! Has terminado todas las preguntas. La música de baile se ha detenido y ahora suena <b>Música Chill Lo-Fi</b> mientras descansas en el sillón VIP y tus compañeros terminan.';
+  h += '  </p>';
+  h += '  <div class="rest-stats-grid">';
+  h += '    <div class="rest-stat-item"><div class="rest-stat-label">Puntaje</div><div class="rest-stat-val" style="color:var(--neon-green)">' + userSt.score + ' pts</div></div>';
+  h += '    <div class="rest-stat-item"><div class="rest-stat-label">Preguntas</div><div class="rest-stat-val">' + userSt.progress + ' / ' + TOTAL_QUESTIONS + '</div></div>';
+  h += '    <div class="rest-stat-item"><div class="rest-stat-label">Tu Tiempo</div><div class="rest-stat-val" style="color:var(--neon-blue)">' + timeStr + '</div></div>';
+  h += '    <div class="rest-stat-item"><div class="rest-stat-label">Mejor Racha</div><div class="rest-stat-val" style="color:var(--neon-yellow)">x' + Math.max(userSt.streak, 3) + '</div></div>';
+  h += '  </div>';
+  h += '</div>';
+
+  panel.innerHTML = h;
+}
+
+function startOtherPlayersSimulation() {
+  for (var i = 0; i < DANCERS.length; i++) {
+    if (i === USER_INDEX) continue;
+
+    (function(botIdx) {
+      function scheduleBotNext() {
+        var st = dancerStates[botIdx];
+        if (st.isResting) return;
+
+        var delay = 3500 + Math.random() * 4500;
+        setTimeout(function() {
+          if (st.isResting) return;
+
+          var correct = Math.random() < 0.78;
+          var slot = document.getElementById('dancer-slot-' + botIdx);
+
+          if (correct) {
+            st.progress++;
+            st.streak++;
+            st.score += Math.round(90 * (1 + st.streak * 0.12));
+            st.isDancing = true; // Solo bailan cuando contestan correctamente
+            st.isGray = false;   // Recupera colores si estaba gris
+
+            if (slot) {
+              slot.classList.add('just-correct');
+              setTimeout(function() { slot.classList.remove('just-correct'); }, 600);
+            }
+
+            // SE MUEVEN UN MOMENTO AL RESPONDER BIEN (1.8s) Y LUEGO SE DETIENEN
+            clearTimeout(st.danceTimer);
+            st.danceTimer = setTimeout(function() {
+              if (!st.isResting) {
+                st.isDancing = false;
+                updateDancerVisualState(botIdx);
+              }
+            }, 1800);
+
+            if (st.progress >= TOTAL_QUESTIONS) {
+              clearTimeout(st.danceTimer);
+              st.isResting = true;
+              st.isDancing = false;
+              st.finishTime = Date.now();
+              updateDancerVisualState(botIdx);
+              updateTallyDisplays();
+              checkIfAllResting();
+              return;
+            }
+          } else {
+            // SI CONTESTAN MAL SE VUELVEN GRISES Y SE DETIENEN
+            st.streak = 0;
+            st.isDancing = false;
+            st.isGray = true;
+            clearTimeout(st.danceTimer);
+          }
+
+          updateDancerVisualState(botIdx);
+          updateTallyDisplays();
+          scheduleBotNext();
+        }, delay);
+      }
+      scheduleBotNext();
+    })(i);
+  }
+}
+
+function checkIfAllResting() {
+  var allResting = dancerStates.every(function(s) { return s.isResting; });
+  if (allResting) {
+    setTimeout(function() {
+      finishSessionNow();
+    }, 2500);
+  }
+}
+
+function startSessionTimer() {
+  var display = document.getElementById('sessionTimerDisplay');
+  sessionInterval = setInterval(function() {
+    sessionSecondsRemaining--;
+    if (sessionSecondsRemaining <= 0) {
+      clearInterval(sessionInterval);
+      display.textContent = '0:00';
+      display.classList.add('warning');
+      finishSessionNow();
+      return;
+    }
+
+    var min = Math.floor(sessionSecondsRemaining / 60);
+    var sec = sessionSecondsRemaining % 60;
+    display.textContent = min + ':' + (sec < 10 ? '0' : '') + sec;
+
+    if (sessionSecondsRemaining <= 30) {
+      display.classList.add('warning');
+    }
+  }, 1000);
+}
+
+function finishSessionNow() {
+  if (sessionInterval) clearInterval(sessionInterval);
+  stopDiscoMusic();
+  stopRestMusic();
+
+  var stage = document.getElementById('stage');
+  var sorted = DANCERS.map(function(d, i) {
+    return {
+      name: d.name,
+      color: d.color,
+      bodyColor: d.bodyColor,
+      darkColor: d.darkColor,
+      shape: d.shape,
+      eyes: d.eyes,
+      mouth: d.mouth,
+      score: dancerStates[i].score,
+      progress: dancerStates[i].progress,
+      isUser: d.isUser
+    };
+  }).sort(function(a, b) { return b.score - a.score; });
+
+  var h = '';
+  h += '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:100vh;gap:18px;background:radial-gradient(ellipse at 50% 50%,#1a1438,#080714);padding:24px;overflow-y:auto;">';
+  h += '  <div class="mode-badge" style="font-size:13px;">SESIÓN FINALIZADA (20 JUGADORES)</div>';
+  h += '  <h1 style="font-size:36px;font-weight:900;background:linear-gradient(135deg,#facc15,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;">Resultados de la Fiesta de Baile</h1>';
+  h += '  <p style="color:#94a3b8;font-size:14px;margin-top:-10px;">¡Los 20 estudiantes completaron su baile con estilo Audition!</p>';
+
+  h += '  <div style="display:flex;gap:24px;align-items:flex-end;margin-top:15px;">';
+  sorted.slice(0, 3).forEach(function(d, rank) {
+    var order = rank === 0 ? 1 : rank === 1 ? 0 : 2;
+    var medal = rank === 0 ? '🥇 1ro' : rank === 1 ? '🥈 2do' : '🥉 3ro';
+    var mc = rank === 0 ? '#facc15' : rank === 1 ? '#94a3b8' : '#cd7f32';
+    var as = rank === 0 ? '88px' : '70px';
+    var pw = rank === 0 ? '110px' : '90px';
+    var ph = rank === 0 ? '130px' : rank === 1 ? '90px' : '65px';
+
+    h += '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;order:' + order + ';">';
+    h += '  <div style="font-size:' + (rank === 0 ? '24px' : '18px') + ';font-weight:900;color:' + mc + '">' + medal + '</div>';
+    h += '  <div style="width:' + as + ';height:' + as + ';filter:drop-shadow(0 0 20px ' + d.color + ');">' + makeAvatarSVG(d) + '</div>';
+    h += '  <div style="font-weight:900;color:' + d.bodyColor + ';font-size:13px;">' + d.name + (d.isUser ? ' (TÚ)' : '') + '</div>';
+    h += '  <div style="font-weight:900;font-size:19px;color:#fff;">' + d.score + ' pts</div>';
+    h += '  <div style="width:' + pw + ';height:' + ph + ';background:linear-gradient(0deg,' + d.color + '50,' + d.color + '15);border-radius:12px 12px 0 0;border:2px solid ' + d.color + '80;border-bottom:none;box-shadow:0 0 25px ' + d.color + '30;"></div>';
+    h += '</div>';
+  });
+  h += '  </div>';
+
+  h += '  <div style="width:100%;max-width:620px;background:rgba(255,255,255,0.04);border-radius:14px;border:1px solid rgba(255,255,255,0.08);padding:12px;margin-top:10px;">';
+  h += '    <div style="font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;text-align:center;">Tabla de Posiciones Completa (20 Alumnos)</div>';
+  h += '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+  sorted.slice(3).forEach(function(d, idx) {
+    var place = idx + 4;
+    h += '<div style="display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.3);padding:6px 10px;border-radius:8px;font-size:12px;' + (d.isUser ? 'border:1px solid #facc15;' : '') + '">';
+    h += '  <span style="font-weight:900;color:#64748b;width:24px;">#' + place + '</span>';
+    h += '  <div style="width:26px;height:26px;">' + makeAvatarSVG(d) + '</div>';
+    h += '  <span style="flex:1;font-weight:800;color:' + d.bodyColor + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + d.name + '</span>';
+    h += '  <span style="font-weight:900;color:#fff;">' + d.score + ' pts</span>';
+    h += '</div>';
+  });
+  h += '    </div>';
+  h += '  </div>';
+
+  h += '  <button onclick="location.reload()" style="margin-top:15px;margin-bottom:20px;padding:12px 40px;border-radius:16px;border:none;background:linear-gradient(135deg,#a855f7,#ec4899);color:#fff;font-family:Outfit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 0 30px rgba(168,85,247,0.5);">PROBAR DE NUEVO 🔄</button>';
+  h += '</div>';
+
+  stage.innerHTML = h;
+}
+
+function triggerDiscoLightShow() {
+  var sf = document.getElementById('strobeFlash');
+  sf.classList.remove('active');
+  void sf.offsetWidth;
+  sf.classList.add('active');
+
+  var lc = document.getElementById('laserContainer');
+  lc.innerHTML = '';
+  var colors = ['#00d4ff', '#ff2d78', '#a855f7', '#facc15', '#22c55e'];
+  for (var i = 0; i < 5; i++) {
+    var l = document.createElement('div');
+    l.className = 'laser-beam active';
+    l.style.left = (10 + i * 20) + '%';
+    l.style.color = colors[i];
+    l.style.background = 'linear-gradient(180deg, ' + colors[i] + ', transparent)';
+    l.style.transform = 'rotate(' + (-35 + i * 18) + 'deg)';
+    lc.appendChild(l);
+  }
+
+  var pc = document.getElementById('particles');
+  for (var j = 0; j < 22; j++) {
+    var p = document.createElement('div');
+    p.className = 'particle';
+    var sz = 4 + Math.random() * 8;
+    p.style.width = sz + 'px';
+    p.style.height = sz + 'px';
+    p.style.left = '50%';
+    p.style.top = '50%';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.boxShadow = '0 0 10px currentColor';
+    p.style.setProperty('--dx', (-200 + Math.random() * 400) + 'px');
+    p.style.setProperty('--dy', (-200 + Math.random() * 400) + 'px');
+    pc.appendChild(p);
+  }
+}
+
+function showFeedbackText(txt, isGood, subMsg) {
+  var fb = document.getElementById('feedbackOverlay');
+  fb.style.display = 'flex';
+  var sub = subMsg ? '<div class="feedback-sub">' + subMsg + '</div>' : '';
+  fb.innerHTML = '<div class="feedback-text ' + (isGood ? 'correct-text' : 'wrong-text') + '">' + txt + sub + '</div>';
+  setTimeout(function() {
+    fb.style.display = 'none';
+  }, 950);
+}
+
+function startDiscoAnimation() {
+  var tiles = document.querySelectorAll('.disco-tile');
+  var palette = ['rgba(255,45,120,0.3)', 'rgba(0,212,255,0.3)', 'rgba(168,85,247,0.3)', 'rgba(250,204,21,0.3)', 'rgba(34,197,94,0.3)'];
+  setInterval(function() {
+    for (var i = 0; i < 12; i++) {
+      var randTile = tiles[Math.floor(Math.random() * tiles.length)];
+      if (randTile) {
+        var c = palette[Math.floor(Math.random() * palette.length)];
+        randTile.style.backgroundColor = c;
+        randTile.style.boxShadow = '0 0 12px ' + c;
+        (function(t) {
+          setTimeout(function() {
+            t.style.backgroundColor = 'rgba(255,255,255,0.025)';
+            t.style.boxShadow = 'none';
+          }, 600);
+        })(randTile);
+      }
+    }
+  }, 300);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

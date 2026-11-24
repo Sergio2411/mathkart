@@ -1,0 +1,20 @@
+{
+  "name": "MathKart",
+  "short_name": "MathKart",
+  "description": "Juego de matemáticas en tiempo real para el aula",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["education", "games"],
+  "lang": "es"
+}

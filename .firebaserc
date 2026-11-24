@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "mathkart-19e4a"
+  },
+  "targets": {
+    "mathkart-19e4a": {
+      "hosting": {
+        "sitio-colegio": [
+          "quizzpreparatoriaciencias"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
