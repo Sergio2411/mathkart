@@ -370,10 +370,11 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // 4.1 ERROR LOGS (Create only, no read/update/delete)
+    // 4.1 ERROR LOGS (Create for app errors, read/delete for SUPER_ADMIN)
     match /error_logs/{logId} {
       allow create: if isValidErrorLog(request.resource.data);
-      allow read, update, delete: if false;
+      allow read, delete: if isSuperAdmin();
+      allow update: if false;
     }
 
     // 5. METADATOS (CURSOS / NIVELES)
