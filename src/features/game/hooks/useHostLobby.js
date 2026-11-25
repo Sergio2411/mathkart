@@ -124,6 +124,7 @@ export function useHostLobby(sessionId) {
     [sessionId],
   );
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- wrapped/excluded to avoid restarting lobby timer on every render
   const handleStartGame = async () => {
     if (
       user &&
@@ -357,7 +358,7 @@ export function useHostLobby(sessionId) {
     }
   };
 
-  const handleBossAttack = async (type, currentPlayers = players) => {
+  const handleBossAttack = async (type, _currentPlayers = players) => {
     if (!sessionId) return;
     triggeredBossAttacksRef.current.add(type);
     setHostBossAttack(type);
@@ -579,6 +580,7 @@ export function useHostLobby(sessionId) {
       }, 0);
     }
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- game handlers are stable and should not restart the timer interval
   }, [view, sessionData, sessionId]);
 
   // Main Snapshot Effect
@@ -738,6 +740,7 @@ export function useHostLobby(sessionId) {
       },
     );
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleBossAttack is omitted to avoid re-subscribing on every render
   }, [sessionId, navigate, user, userRole]);
 
   const lastSyncedQuizStr = useRef(null);
@@ -765,6 +768,7 @@ export function useHostLobby(sessionId) {
       },
     );
     return () => unsubQuiz();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sessionData.quiz_data is intentionally excluded to avoid snapshot loop
   }, [sessionData?.quiz_id, sessionId]);
 
   const formatTime = (seconds) => {

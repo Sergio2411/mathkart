@@ -4,17 +4,7 @@ import { doc } from "firebase/firestore";
 import { db } from "../../../../shared/config/firebase";
 import CustomAvatar from "../../../../shared/components/CustomAvatar";
 import MathRenderer from "../../../../shared/components/MathRenderer";
-import {
-  Flame,
-  Trophy,
-  Play,
-  ShieldAlert,
-  Sparkles,
-  Pause,
-  Flag,
-  CheckCircle2,
-  X,
-} from "lucide-react";
+import { Trophy, Play, Pause, Flag, CheckCircle2, X } from "lucide-react";
 import { playSpookyTheme, playChristmasJingle } from "../../utils/bossAudio";
 import { getSeasonTheme } from "../../../../shared/utils/seasonTheme";
 import { getEffectiveBossTime } from "../../utils/clientResultHelpers";
@@ -29,9 +19,9 @@ export default function HostBossView({
   players,
   hostBossAttack,
   qTimeLeft,
-  revealTimeLeft,
+  revealTimeLeft: _revealTimeLeft,
   formatTime,
-  formatRhythmTime,
+  formatRhythmTime: _formatRhythmTime,
   handleBossAttack,
   handleKickPlayer,
   setShowManageStudents,

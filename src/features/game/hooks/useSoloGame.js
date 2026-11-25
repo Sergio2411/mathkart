@@ -55,7 +55,7 @@ export function useSoloGame(quizId, difficulty) {
   const [revealTimeLeft, setRevealTimeLeft] = useState(null);
 
   const [resultTab, setResultTab] = useState("RANKING");
-  const [penaltyTimeLeft, setPenaltyTimeLeft] = useState(0);
+  const [penaltyTimeLeft, _setPenaltyTimeLeft] = useState(0);
 
   const handleLocalUpdate = (updates) => {
     setSessionData((prev) => {

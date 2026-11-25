@@ -407,6 +407,7 @@ export function useClientGame(pin) {
   }, [pin, navigate, user]);
 
   // Option reset & Notification
+  const myRacingProgress = sessionData?.players?.[playerId]?.racing_progress;
   useEffect(() => {
     setSelectedOption(null);
     setWrongOptions([]);
@@ -432,7 +433,7 @@ export function useClientGame(pin) {
     }
   }, [
     sessionData?.rhythm_question_index,
-    sessionData?.players?.[playerId]?.racing_progress,
+    myRacingProgress,
     gameState,
     playerId,
   ]);
@@ -501,9 +502,12 @@ export function useClientGame(pin) {
   }, [bossRepair?.active]);
 
   // Boss Repair: restauración de estado desde Firebase (anti-recargas de página)
+  const myBossRepair = sessionData?.players?.[playerId]?.boss_repair;
+  const sessionMode = sessionData?.mode;
+  const sessionPlayers = sessionData?.players;
   useEffect(() => {
-    if (sessionData?.mode !== "BOSS") return;
-    const me = sessionData?.players?.[playerId];
+    if (sessionMode !== "BOSS") return;
+    const me = sessionPlayers?.[playerId];
     const repair = me?.boss_repair;
     if (!repair?.active || !repair?.expires_at) return;
 
@@ -559,7 +563,8 @@ export function useClientGame(pin) {
         },
       });
     }
-  }, [sessionData?.players?.[playerId]?.boss_repair, pin, playerId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sessionMode and sessionPlayers are intentionally excluded to avoid re-triggering repair loop
+  }, [myBossRepair, pin, playerId]);
 
   // RPG Points distribution
   useEffect(() => {

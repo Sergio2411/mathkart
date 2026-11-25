@@ -8,7 +8,7 @@ export default function SimpleGame({
   selectedOption,
   isFrozen,
   freezeTime,
-  progress,
+  progress: _progress,
   totalQ,
   nickname,
   selectedAvatar,
@@ -18,8 +18,8 @@ export default function SimpleGame({
   playerId,
   examTimeLeft,
   formatTime,
-  lastAttack,
-  isChanneling,
+  lastAttack: _lastAttack,
+  isChanneling: _isChanneling,
   setIsChanneling,
 }) {
   // Players list
@@ -30,7 +30,7 @@ export default function SimpleGame({
     }))
     .sort((a, b) => (b.progress || 0) - (a.progress || 0));
 
-  const localPlayer = players?.[playerId];
+  const _localPlayer = players?.[playerId];
 
   const handleActivatePower = () => {
     if (!activePower || isFrozen) return;
@@ -69,7 +69,7 @@ export default function SimpleGame({
 
       {/* PISTA 2D (Reemplazo del 3D) */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-950">
-        {playersList.map((p, idx) => {
+        {playersList.map((p, _idx) => {
           const pProgress = (p.progress / (totalQ || 1)) * 100;
           const isMe = p.id === playerId;
 

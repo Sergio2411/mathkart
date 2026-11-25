@@ -18,7 +18,7 @@ const ClientRhythmReveal = memo(function ClientRhythmReveal({
   nickname,
   selectedAvatar,
   shuffledOptions,
-  formatTime,
+  formatTime: _formatTime,
   formatRhythmTime,
 }) {
   const qIndex = sessionData?.rhythm_question_index || 0;

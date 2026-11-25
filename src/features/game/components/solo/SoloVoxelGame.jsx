@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import MathRenderer from "../../../../shared/components/MathRenderer";
 import CustomAvatar from "../../../../shared/components/CustomAvatar";
 import { playBlockHit, playBlockBreak } from "../../utils/bossAudio";
-import { Sparkles, Pickaxe } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 const ORES = [
   {
@@ -61,7 +61,7 @@ export default function SoloVoxelGame({
 }) {
   const [minedBlockIdx, setMinedBlockIdx] = useState(null);
   const [isSwinging, setIsSwinging] = useState(false);
-  const [particles, setParticles] = useState([]);
+  const [_particles, setParticles] = useState([]);
 
   const handleMineBlock = (originalIndex, displayIdx) => {
     setMinedBlockIdx(displayIdx);

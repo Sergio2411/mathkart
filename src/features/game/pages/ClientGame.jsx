@@ -109,7 +109,7 @@ export default function ClientGame() {
     sessionData?.mode === "BOSS" ||
     sessionData?.mode === "TEAM_BLASTER";
   let currentQIndexRender = 0;
-  const totalQ = sessionData?.quiz_data?.length || 0;
+  const _totalQ = sessionData?.quiz_data?.length || 0;
 
   if (isRacingMode) {
     const me = sessionData?.players?.[playerId];
@@ -126,7 +126,7 @@ export default function ClientGame() {
 
   // Cargar opciones en estado para re-shuffle por pregunta
   const myAnswers = sessionData?.players?.[playerId]?.answers || {};
-  const myAnswer = myAnswers[currentQIndexRender];
+  const _myAnswer = myAnswers[currentQIndexRender];
 
   const currentQuestionText = currentQuestionRender?.text || "";
   const currentQuestionOptions = currentQuestionRender?.options;

@@ -40,6 +40,7 @@ const ClientRhythmWaiting = memo(function ClientRhythmWaiting({
       }
       return getDynamicTotalTime(b) - getDynamicTotalTime(a);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- getDynamicTotalTime depends on the values already listed below
   }, [
     sessionData?.players,
     nickname,

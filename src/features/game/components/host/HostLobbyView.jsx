@@ -1,4 +1,4 @@
-import { Share2, Users, UserX, Clock, Play, X } from "lucide-react";
+import { Share2, Users, Clock, Play, X } from "lucide-react";
 import QRCode from "react-qr-code";
 import CustomAvatar from "../../../../shared/components/CustomAvatar";
 import { getSeasonTheme } from "../../../../shared/utils/seasonTheme";

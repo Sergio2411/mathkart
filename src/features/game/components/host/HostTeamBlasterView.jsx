@@ -188,6 +188,7 @@ export default function HostTeamBlasterView({
         });
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sessionData is read inside effect but only status/players/theme should trigger it
   }, [
     sessionId,
     sessionData?.status,
@@ -197,6 +198,11 @@ export default function HostTeamBlasterView({
   ]);
 
   // 2. Temporizador de disparo del Bot (1 proyectil cada 45 segundos, máx 10)
+  const hasBot = Boolean(
+    players.find((p) => p.is_bot || p.id === "bot_team_blaster"),
+  );
+  const botRacingProgress =
+    sessionData?.players?.bot_team_blaster?.racing_progress;
   useEffect(() => {
     if (!sessionId || sessionData?.status !== "RACING") return;
 
@@ -223,12 +229,8 @@ export default function HostTeamBlasterView({
     }, 45000); // 45 segundos por disparo
 
     return () => clearTimeout(timer);
-  }, [
-    sessionId,
-    sessionData?.status,
-    Boolean(players.find((p) => p.is_bot || p.id === "bot_team_blaster")),
-    sessionData?.players?.bot_team_blaster?.racing_progress,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- players and bot_team_blaster are intentionally omitted to avoid resetting the 45s timer
+  }, [sessionId, sessionData?.status, hasBot, botRacingProgress]);
 
   // Detectar nuevos aciertos para disparar proyectiles desde el avatar al castillo enemigo
   useEffect(() => {

@@ -268,6 +268,7 @@ export default function ClientBossArena({
         bossIncomingAttack.onHit,
       );
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- launchBossCounterAttack is stable and should not trigger re-runs
   }, [bossIncomingAttack]);
 
   const animatedProgressRef = useRef(me?.racing_progress || 0);
@@ -287,6 +288,7 @@ export default function ClientBossArena({
     }
     animatedProgressRef.current = Math.max(animProg, currProg);
     prevProgressRef.current = currProg;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- launchAttack/launchBossRepelAttack are stable functions from refs
   }, [me?.racing_progress]);
 
   // Si el estudiante recibe feedback correcto inmediato, disparar de inmediato sin esperar 1.5s
@@ -306,6 +308,7 @@ export default function ClientBossArena({
       }, 550);
     }
     lastOverlayRef.current = feedbackOverlay?.type;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- launchAttack/launchBossRepelAttack are stable functions from refs
   }, [feedbackOverlay, me?.racing_progress]);
 
   const streak = me?.racing_streak || 0;

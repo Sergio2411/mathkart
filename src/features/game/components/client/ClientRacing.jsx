@@ -37,14 +37,14 @@ const ClientRacing = memo(function ClientRacing({
   isLocked,
   sessionData,
   wrongOptions,
-  selectedOption,
+  selectedOption: _selectedOption,
   handleRacingAnswer,
   shuffledOptions,
-  nickname,
+  nickname: _nickname,
   playerId,
   myRank,
   allPlayers,
-  isFinished,
+  isFinished: _isFinished,
   question,
   bossRepair,
   bossIncomingAttack,
@@ -54,7 +54,7 @@ const ClientRacing = memo(function ClientRacing({
     [sessionData?.players],
   );
   const me = sessionData?.players?.[playerId];
-  const totalQ = sessionData?.quiz_data?.length || 0;
+  const _totalQ = sessionData?.quiz_data?.length || 0;
 
   const memoizedEntries = useMemo(() => {
     const stablePlayers = [...playersEntries].sort((a, b) =>
@@ -63,7 +63,7 @@ const ClientRacing = memo(function ClientRacing({
     const laneAssignments = {};
     let laneCounter = 0;
 
-    stablePlayers.forEach(([pId]) => {
+    stablePlayers.forEach(([pId, _p]) => {
       if (pId === playerId) {
         laneAssignments[pId] = 4;
       } else {

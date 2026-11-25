@@ -69,6 +69,7 @@ export default memo(function SpectatorCheerOverlay({
     return () => {
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spawnParticles only uses refs and constants
   }, [sessionData?.live_cheer]);
 
   // 2. Generador de partículas según el tipo de efecto
